@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
@@ -13,6 +14,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
+<?import javafx.scene.control.TextArea?>
 <HBox prefHeight="720.0" prefWidth="1200.0"
       styleClass="login-root" stylesheets="@login.css"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
@@ -65,49 +67,117 @@
         </VBox>
     </StackPane>
 
-    <!-- Cột phải: Form Đăng nhập -->
     <VBox alignment="CENTER" HBox.hgrow="ALWAYS" styleClass="form-side">
         <padding>
-            <Insets bottom="32.0" left="48.0" right="48.0" top="32.0"/>
+            <Insets bottom="24.0" left="48.0" right="48.0" top="24.0"/>
         </padding>
 
-        <VBox spacing="16.0" maxWidth="430.0" styleClass="login-card">
-            <Region prefHeight="6.0" maxWidth="Infinity" styleClass="card-top-bar"/>
+        <StackPane maxWidth="460.0">
+            <!-- CARD 1: FORM ĐĂNG NHẬP -->
+            <VBox fx:id="loginCard" spacing="16.0" maxWidth="430.0" styleClass="login-card">
+                <Region prefHeight="6.0" maxWidth="Infinity" styleClass="card-top-bar"/>
 
-            <VBox spacing="4.0">
-                <Label text="Đăng nhập hệ thống" styleClass="form-title"/>
-                <Label text="Nhập tên đăng nhập hoặc email để vào không gian làm việc." styleClass="form-subtitle"/>
-            </VBox>
+                <VBox spacing="4.0">
+                    <Label text="Đăng nhập hệ thống" styleClass="form-title"/>
+                    <Label text="Nhập tên đăng nhập hoặc email để vào không gian làm việc." styleClass="form-subtitle"/>
+                </VBox>
 
-            <Separator style="-fx-opacity: 0.45;"/>
+                <Separator style="-fx-opacity: 0.45;"/>
 
-            <VBox spacing="6.0">
-                <Label text="Tên đăng nhập / Email" styleClass="field-label"/>
-                <TextField fx:id="txtLoginUsername"
-                           promptText="Ví dụ: candidate@gmail.com hoặc manager"
-                           styleClass="input-field"/>
-            </VBox>
-
-            <VBox spacing="6.0">
-                <Label text="Mật khẩu" styleClass="field-label"/>
-                <PasswordField fx:id="txtLoginPassword"
-                               promptText="Nhập mật khẩu"
+                <VBox spacing="6.0">
+                    <Label text="Tên đăng nhập / Email" styleClass="field-label"/>
+                    <TextField fx:id="txtLoginUsername"
+                               promptText="Ví dụ: candidate@gmail.com hoặc manager"
                                styleClass="input-field"/>
+                </VBox>
+
+                <VBox spacing="6.0">
+                    <Label text="Mật khẩu" styleClass="field-label"/>
+                    <PasswordField fx:id="txtLoginPassword"
+                                   promptText="Nhập mật khẩu"
+                                   styleClass="input-field"/>
+                </VBox>
+
+                <Label fx:id="lblStatus" text="" styleClass="status-label" wrapText="true"/>
+
+                <Button fx:id="btnLogin" maxWidth="Infinity" onAction="#handleLogin"
+                        styleClass="primary-btn" text="Đăng nhập"/>
+
+                <HBox alignment="CENTER" spacing="6.0">
+                    <padding>
+                        <Insets top="4.0"/>
+                    </padding>
+                    <Label text="Chưa có tài khoản ứng viên?" styleClass="hint-text"/>
+                    <Button text="Đăng ký ngay" onAction="#showRegisterForm"
+                            style="-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 0;"
+                            styleClass="link-accent"/>
+                </HBox>
             </VBox>
 
-            <Label fx:id="lblStatus" text="" styleClass="status-label" wrapText="true"/>
+            <!-- CARD 2: FORM ĐĂNG KÝ ỨNG VIÊN -->
+            <VBox fx:id="registerCard" visible="false" managed="false" spacing="12.0" maxWidth="460.0" styleClass="login-card">
+                <Region prefHeight="6.0" maxWidth="Infinity" styleClass="card-top-bar"/>
 
-            <Button fx:id="btnLogin" maxWidth="Infinity" onAction="#handleLogin"
-                    styleClass="primary-btn" text="Đăng nhập"/>
+                <VBox spacing="2.0">
+                    <Label text="Đăng ký tài khoản Ứng viên" styleClass="form-title"/>
+                    <Label text="Tạo hồ sơ ứng tuyển và phỏng vấn trực tiếp cùng AI." styleClass="form-subtitle"/>
+                </VBox>
 
-            <HBox alignment="CENTER" spacing="6.0">
-                <padding>
-                    <Insets top="4.0"/>
-                </padding>
-                <Label text="Chưa có tài khoản ứng viên?" styleClass="hint-text"/>
-                <Label text="Đăng ký tại màn hình ứng tuyển" styleClass="link-accent"/>
-            </HBox>
-        </VBox>
+                <Separator style="-fx-opacity: 0.45;"/>
+
+                <HBox spacing="10.0">
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Họ và tên *" styleClass="field-label"/>
+                        <TextField fx:id="txtRegFullName" promptText="Nguyễn Văn A" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Số điện thoại" styleClass="field-label"/>
+                        <TextField fx:id="txtRegPhone" promptText="0901234567" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="10.0">
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Email (Tên đăng nhập) *" styleClass="field-label"/>
+                        <TextField fx:id="txtRegEmail" promptText="ungvien@gmail.com" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Mật khẩu *" styleClass="field-label"/>
+                        <PasswordField fx:id="txtRegPassword" promptText="Nhập mật khẩu" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="10.0">
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Vị trí ứng tuyển" styleClass="field-label"/>
+                        <TextField fx:id="txtRegPosition" promptText="Java Developer" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4.0" prefWidth="130.0">
+                        <Label text="Số năm KN" styleClass="field-label"/>
+                        <TextField fx:id="txtRegExperience" promptText="0" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <VBox spacing="4.0">
+                    <Label text="Tóm tắt CV / Kỹ năng" styleClass="field-label"/>
+                    <TextArea fx:id="txtRegCvText" prefRowCount="3" wrapText="true"
+                              promptText="Nhập tóm tắt kinh nghiệm, kỹ năng chuyên môn..."
+                              styleClass="input-field"/>
+                </VBox>
+
+                <Label fx:id="lblRegStatus" text="" styleClass="status-label" wrapText="true"/>
+
+                <Button fx:id="btnRegister" maxWidth="Infinity" onAction="#handleRegister"
+                        styleClass="primary-btn" text="Tạo tài khoản Ứng viên"/>
+
+                <HBox alignment="CENTER" spacing="6.0">
+                    <Label text="Đã có tài khoản?" styleClass="hint-text"/>
+                    <Button text="Quay lại Đăng nhập" onAction="#showLoginForm"
+                            style="-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 0;"
+                            styleClass="link-accent"/>
+                </HBox>
+            </VBox>
+        </StackPane>
 
         <Region VBox.vgrow="ALWAYS"/>
         <Label text="AI HRM Platform • JavaFX &amp; Spring Boot" styleClass="footer-note"/>

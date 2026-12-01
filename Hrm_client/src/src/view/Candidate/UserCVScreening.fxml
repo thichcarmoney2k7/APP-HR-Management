@@ -75,10 +75,17 @@
                                GridPane.rowIndex="4" GridPane.columnIndex="1"/>
                 </GridPane>
 
-                <Label text="Nội dung CV / Kỹ năng / Dự án:" style="-fx-font-weight: bold;"/>
-                <TextArea fx:id="txtCvContent" prefHeight="190.0" wrapText="true" styleClass="cand-input"
-                          promptText="Dán nội dung CV, kinh nghiệm làm việc, kỹ năng chuyên môn và dự án nổi bật..."/>
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <Label text="File CV đính kèm (.pdf, .docx, .txt):" style="-fx-font-weight: bold;"/>
+                    <Button fx:id="btnChooseCvFile" onAction="#handleChooseCvFile"
+                            style="-fx-background-color: #7e22ce; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand; -fx-padding: 5 12;"
+                            text="📎 Chọn file CV"/>
+                    <Label fx:id="lblSelectedFileName" text="Chưa chọn file nào"
+                           style="-fx-text-fill: #64748b; -fx-font-style: italic;"/>
+                </HBox>
 
+                <TextArea fx:id="txtCvContent" prefHeight="165.0" wrapText="true" styleClass="cand-input"
+                          promptText="Nội dung CV trích xuất từ file sẽ hiển thị tại đây (bạn có thể chỉnh sửa thêm nếu muốn)..."/>
                 <Button fx:id="btnSubmitCV" maxWidth="Infinity" onAction="#handleSubmitCV"
                         styleClass="btn-pink-purple" text="✨ Nộp CV cho AI chấm điểm"/>
             </VBox>

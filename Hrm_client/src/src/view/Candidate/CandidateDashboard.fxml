@@ -57,8 +57,13 @@
 
             <Button fx:id="btnNavOverview" maxWidth="Infinity" onAction="#showOverview"
                     text="✨  Tổng quan Hành trình"/>
+            <Button fx:id="btnNavCv" maxWidth="Infinity" onAction="#showCvScreening"
+                    text="📄  1. Nộp CV & Chấm điểm AI"/>
             <Button fx:id="btnNavInterview" maxWidth="Infinity" onAction="#showInterview"
-                    text="🤖  Nộp CV &amp; Phỏng vấn AI"/>
+                    text="🤖  2. Phỏng vấn AI"/>
+            <Button fx:id="btnNavResult" maxWidth="Infinity" onAction="#showResult"
+                    text="🏆  3. Kết quả tổng & Tuyển dụng"/>
+
 
             <Region VBox.vgrow="ALWAYS"/>
 

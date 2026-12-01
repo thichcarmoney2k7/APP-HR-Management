@@ -14,6 +14,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import service.AuthClientService;
 
@@ -25,6 +26,10 @@ public class AuthController {
     @FXML private TextField txtLoginUsername; // Nhập Email (với Candidate) hoặc Username
     @FXML private PasswordField txtLoginPassword;
     @FXML private Button btnLogin;
+
+    @FXML private VBox loginCard;
+    @FXML private VBox registerCard;
+    @FXML private Label lblRegStatus;
 
     // --- Các thành phần giao diện form Đăng ký Ứng viên ---
     @FXML private TextField txtRegFullName;
@@ -180,10 +185,35 @@ public class AuthController {
     }
 
     private void showStatus(String message, boolean isError) {
+        String style = isError ? "-fx-text-fill: #e74c3c;" : "-fx-text-fill: #27ae60;";
         if (lblStatus != null) {
             lblStatus.setText(message);
-            lblStatus.setStyle(isError ? "-fx-text-fill: #e74c3c;" : "-fx-text-fill: #27ae60;");
+            lblStatus.setStyle(style);
+        }
+        if (lblRegStatus != null) {
+            lblRegStatus.setText(message);
+            lblRegStatus.setStyle(style);
         }
     }
+    @FXML
+    public void showRegisterForm(ActionEvent event) {
+        loginCard.setVisible(false);
+        loginCard.setManaged(false);
+        registerCard.setVisible(true);
+        registerCard.setManaged(true);
+        if (lblStatus != null) lblStatus.setText("");
+    }
+
+    @FXML
+    public void showLoginForm(ActionEvent event) {
+        registerCard.setVisible(false);
+        registerCard.setManaged(false);
+        loginCard.setVisible(true);
+        loginCard.setManaged(true);
+        if (lblRegStatus != null) lblRegStatus.setText("");
+    }
+
+
+
 }
 

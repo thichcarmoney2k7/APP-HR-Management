@@ -12,6 +12,18 @@ import service.InterviewClientService;
 import util.SessionManager;
 import util.WebcamUtils;
 
+import javafx.stage.FileChooser;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
 public class UserInterviewController {
 
     // --- Khu vực Nộp CV cho AI chấm điểm ---
@@ -22,11 +34,20 @@ public class UserInterviewController {
     @FXML private TextField txtYearsOfExperience;
     @FXML private TextArea txtCvContent;
     @FXML private Button btnSubmitCV;
+    @FXML private Button btnChooseCvFile;
+    @FXML private Label lblSelectedFileName;
 
     // --- Khu vực Kết quả chấm CV ---
     @FXML private Label lblAiScore;
     @FXML private Label lblCandidateStatus;
     @FXML private TextArea txtAiFeedback;
+
+    @FXML private Label lblCvScore;
+    @FXML private Label lblPositionInfo;
+    @FXML private Label lblInterviewScore;
+    @FXML private Label lblOverallStatus;
+    @FXML private Label lblStatusHint;
+    @FXML private Label lblStatus;
 
     // --- Khu vực Phỏng vấn AI (Mở khóa khi đạt CV) ---
     @FXML private ImageView imgWebcam; // Tùy chọn: khung camera giám sát lúc phỏng vấn (nếu FXML có)
@@ -250,19 +271,45 @@ public class UserInterviewController {
                             txtYearsOfExperience.setText(String.valueOf(existing.getYearsOfExperience()));
                         }
 
+                        // Cập nhật dữ liệu cho trang Kết quả tổng (UserResult.fxml)
+                        if (lblPositionInfo != null) {
+                            String pos = (existing.getPositionApplied() != null && !existing.getPositionApplied().isBlank())
+                                    ? existing.getPositionApplied() : "Chưa đăng ký";
+                            lblPositionInfo.setText("Vị trí: " + pos);
+                        }
+
+                        String status = existing.getStatus() != null ? existing.getStatus() : "PENDING";
+
                         if (existing.getAiScore() != null) {
                             if (lblAiScore != null) {
                                 lblAiScore.setText("Điểm hiện tại: " + existing.getAiScore() + " / 100");
                             }
+                            if (lblCvScore != null) {
+                                lblCvScore.setText(existing.getAiScore() + " / 100");
+                            }
+                            if (lblInterviewScore != null) {
+                                lblInterviewScore.setText(existing.getAiScore() + " / 100");
+                            }
                             if (lblCandidateStatus != null) {
-                                lblCandidateStatus.setText("Trạng thái: " + existing.getStatus());
+                                lblCandidateStatus.setText("Trạng thái: " + status);
+                            }
+                            if (lblOverallStatus != null) {
+                                lblOverallStatus.setText(status);
+                            }
+                            if (lblStatusHint != null) {
+                                lblStatusHint.setText(switch (status.toUpperCase()) {
+                                    case "HIRED" -> "Chúc mừng! Bạn đã được tuyển dụng chính thức.";
+                                    case "APPROVED" -> "Hồ sơ đạt chuẩn! Sẵn sàng phỏng vấn / chờ duyệt.";
+                                    case "REJECTED" -> "Hồ sơ chưa đạt điểm chuẩn yêu cầu.";
+                                    default -> "Chờ hoàn tất các vòng đánh giá AI.";
+                                });
                             }
                             if (txtAiFeedback != null && existing.getAiFeedback() != null) {
                                 txtAiFeedback.setText(existing.getAiFeedback());
                             }
 
-                            boolean isHired = "HIRED".equalsIgnoreCase(existing.getStatus());
-                            boolean isApproved = "APPROVED".equalsIgnoreCase(existing.getStatus());
+                            boolean isHired = "HIRED".equalsIgnoreCase(status);
+                            boolean isApproved = "APPROVED".equalsIgnoreCase(status);
                             if (btnStartInterview != null) {
                                 btnStartInterview.setDisable(!isApproved);
                             }
@@ -275,21 +322,89 @@ public class UserInterviewController {
                             if (txtInterviewQuestions != null) {
                                 txtInterviewQuestions.setText(existing.getInterviewQuestions());
                             }
-                            if (btnSubmitInterview != null && "APPROVED".equalsIgnoreCase(existing.getStatus())) {
+                            if (btnSubmitInterview != null && "APPROVED".equalsIgnoreCase(status)) {
                                 btnSubmitInterview.setDisable(false);
                             }
                         }
+
+                        showMessage("Đã cập nhật dữ liệu mới nhất!", false);
                     });
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Platform.runLater(() -> showMessage("Không tải được dữ liệu: " + e.getMessage(), true));
             }
         }).start();
     }
 
     private void showMessage(String msg, boolean isError) {
+        String style = isError ? "-fx-text-fill: #e74c3c;" : "-fx-text-fill: #27ae60;";
         if (lblStatusMessage != null) {
             lblStatusMessage.setText(msg);
-            lblStatusMessage.setStyle(isError ? "-fx-text-fill: #e74c3c;" : "-fx-text-fill: #27ae60;");
+            lblStatusMessage.setStyle(style);
+        }
+        if (lblStatus != null) {
+            lblStatus.setText(msg);
+            lblStatus.setStyle(style);
+        }
+    }
+    @FXML
+    public void handleRefresh() {
+        showMessage("Đang tải lại kết quả mới nhất từ hệ thống...", false);
+        loadExistingCandidateProfile();
+    }
+
+    @FXML
+    public void handleChooseCvFile() {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Chọn file CV của bạn");
+        fileChooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Hồ sơ CV (*.pdf, *.docx, *.txt)", "*.pdf", "*.docx", "*.txt"),
+                new FileChooser.ExtensionFilter("Tất cả file", "*.*")
+        );
+
+        File selectedFile = fileChooser.showOpenDialog(btnChooseCvFile.getScene().getWindow());
+        if (selectedFile == null) return;
+
+        if (lblSelectedFileName != null) {
+            lblSelectedFileName.setText(selectedFile.getName());
+            lblSelectedFileName.setStyle("-fx-text-fill: #0369a1; -fx-font-weight: bold;");
+        }
+        showMessage("Đang đọc nội dung từ file " + selectedFile.getName() + "...", false);
+
+        new Thread(() -> {
+            try {
+                String extractedText = extractTextFromFile(selectedFile);
+                Platform.runLater(() -> {
+                    if (extractedText == null || extractedText.isBlank()) {
+                        showMessage("Không trích xuất được chữ từ file này (file ảnh scan hoặc rỗng). Hãy chọn file khác!", true);
+                    } else {
+                        if (txtCvContent != null) {
+                            txtCvContent.setText(extractedText.trim());
+                        }
+                        showMessage("Đã tải nội dung CV từ file thành công! Kiểm tra lại thông tin và bấm 'Nộp CV cho AI chấm điểm'.", false);
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showMessage("Lỗi đọc file CV: " + e.getMessage(), true));
+            }
+        }).start();
+    }
+
+    private String extractTextFromFile(File file) throws Exception {
+        String name = file.getName().toLowerCase();
+        if (name.endsWith(".pdf")) {
+            try (PDDocument document = Loader.loadPDF(file)) {
+                PDFTextStripper stripper = new PDFTextStripper();
+                return stripper.getText(document);
+            }
+        } else if (name.endsWith(".docx")) {
+            try (FileInputStream fis = new FileInputStream(file);
+                 XWPFDocument doc = new XWPFDocument(fis);
+                 XWPFWordExtractor extractor = new XWPFWordExtractor(doc)) {
+                return extractor.getText();
+            }
+        } else {
+            return Files.readString(file.toPath(), StandardCharsets.UTF_8);
         }
     }
 }

@@ -23,7 +23,9 @@ import java.util.List;
 public class CandidateDashboardController {
 
     private static final String VIEW_OVERVIEW = "OVERVIEW";
-    private static final String VIEW_INTERVIEW = "/src/view/Candidate/UserInterview.fxml";
+    private static final String VIEW_CV = "Candidate/UserCVScreening.fxml";
+    private static final String VIEW_INTERVIEW = "Candidate/UserInterview.fxml";
+    private static final String VIEW_RESULT = "Candidate/UserResult.fxml";
 
     @FXML private BorderPane mainBorderPane;
     @FXML private VBox contentContainer;
@@ -35,7 +37,9 @@ public class CandidateDashboardController {
     @FXML private Button btnBack;
     @FXML private Button btnForward;
     @FXML private Button btnNavOverview;
+    @FXML private Button btnNavCv;
     @FXML private Button btnNavInterview;
+    @FXML private Button btnNavResult;
 
     private static final String DEFAULT_BTN_STYLE =
             "-fx-background-color: transparent; -fx-text-fill: #f3e8ff; -fx-alignment: CENTER_LEFT; -fx-padding: 11 14; -fx-font-size: 13.5px; -fx-background-radius: 9; -fx-cursor: hand;";
@@ -70,8 +74,18 @@ public class CandidateDashboardController {
     }
 
     @FXML
+    public void showCvScreening() {
+        navigateTo(VIEW_CV, resolveTitle(VIEW_CV), true);
+    }
+
+    @FXML
     public void showInterview() {
         navigateTo(VIEW_INTERVIEW, resolveTitle(VIEW_INTERVIEW), true);
+    }
+
+    @FXML
+    public void showResult() {
+        navigateTo(VIEW_RESULT, resolveTitle(VIEW_RESULT), true);
     }
 
     @FXML
@@ -98,7 +112,19 @@ public class CandidateDashboardController {
     public void handleLogout(ActionEvent event) {
         WebcamUtils.stopCamera();
         SessionManager.clear();
-        switchScene(event, "/src/view/Login.fxml", "AI HRM System - Đăng nhập");
+        switchScene(event, "Login/Login.fxml", "AI HRM System - Đăng nhập");
+    }
+
+    // Tự động tìm đúng đường dẫn FXML dù cấu hình resource root ở /src/view, /view hay /
+    private URL resolveFxmlUrl(String relativePath) {
+        String[] prefixes = {"/src/view/", "/view/", "/"};
+        for (String prefix : prefixes) {
+            URL url = getClass().getResource(prefix + relativePath);
+            if (url != null) {
+                return url;
+            }
+        }
+        return null;
     }
 
     private void navigateTo(String targetView, String title, boolean recordHistory) {
@@ -112,7 +138,7 @@ public class CandidateDashboardController {
                 if (overviewView == null) return;
                 viewNode = overviewView;
             } else {
-                URL resource = getClass().getResource(targetView);
+                URL resource = resolveFxmlUrl(targetView);
                 if (resource == null) {
                     System.err.println("Không tìm thấy FXML: " + targetView);
                     return;
@@ -136,14 +162,19 @@ public class CandidateDashboardController {
             }
             setActiveButton(targetView);
             updateNavButtons();
-        } catch (IOException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
     private void setActiveButton(String viewKey) {
-        Button active = VIEW_INTERVIEW.equals(viewKey) ? btnNavInterview : btnNavOverview;
-        for (Button btn : List.of(btnNavOverview, btnNavInterview)) {
+        Button active = switch (viewKey) {
+            case VIEW_CV -> btnNavCv;
+            case VIEW_INTERVIEW -> btnNavInterview;
+            case VIEW_RESULT -> btnNavResult;
+            default -> btnNavOverview;
+        };
+        for (Button btn : List.of(btnNavOverview, btnNavCv, btnNavInterview, btnNavResult)) {
             if (btn != null) {
                 btn.setStyle(btn == active ? ACTIVE_BTN_STYLE : DEFAULT_BTN_STYLE);
             }
@@ -157,14 +188,21 @@ public class CandidateDashboardController {
 
     private String resolveTitle(String viewKey) {
         return switch (viewKey) {
-            case VIEW_INTERVIEW -> "Nộp CV & Phỏng vấn AI";
+            case VIEW_CV -> "Nộp CV & Chấm điểm AI";
+            case VIEW_INTERVIEW -> "Phỏng vấn AI";
+            case VIEW_RESULT -> "Kết quả tổng & Tuyển dụng";
             default -> "Cổng Ứng viên AI HRM";
         };
     }
 
-    private void switchScene(ActionEvent event, String fxmlPath, String title) {
+    private void switchScene(ActionEvent event, String relativeFxmlPath, String title) {
         try {
-            Parent root = FXMLLoader.load(getClass().getResource(fxmlPath));
+            URL url = resolveFxmlUrl(relativeFxmlPath);
+            if (url == null) {
+                System.err.println("Không tìm thấy FXML: " + relativeFxmlPath);
+                return;
+            }
+            Parent root = FXMLLoader.load(url);
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
             stage.setTitle(title);
             stage.setScene(new Scene(root));
