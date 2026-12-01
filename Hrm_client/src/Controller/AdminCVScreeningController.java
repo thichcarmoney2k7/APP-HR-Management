@@ -17,6 +17,8 @@ public class AdminCVScreeningController {
 
     // --- Bộ lọc & Bảng danh sách ứng viên ---
     @FXML private ComboBox<String> cboStatusFilter;
+    @FXML private TextField txtPositionFilter;
+    @FXML private TextField txtMinScoreFilter;
     @FXML private TableView<CVExtractResponse> tblCandidates;
     @FXML private TableColumn<CVExtractResponse, Long> colId;
     @FXML private TableColumn<CVExtractResponse, String> colFullName;
@@ -30,6 +32,7 @@ public class AdminCVScreeningController {
     @FXML private TextArea txtAiFeedbackDetail;
     @FXML private Button btnApprove;
     @FXML private Button btnReject;
+    @FXML private Button btnDeleteCandidate;
 
     // --- Khu vực Tuyển dụng ứng viên đạt chuẩn thành Nhân viên chính thức ---
     @FXML private TextField txtOfferSalary;
@@ -56,25 +59,41 @@ public class AdminCVScreeningController {
             btnHireCandidate.setDisable(true);
         }
 
-        // Khi chọn 1 ứng viên trên bảng -> hiển thị đánh giá AI & bật/tắt nút Tuyển dụng
+        // Khi chọn 1 ứng viên trên bảng -> tải chi tiết & bật/tắt nút Tuyển dụng
         if (tblCandidates != null) {
             tblCandidates.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
                 if (newSel != null) {
-                    if (txtAiFeedbackDetail != null) {
-                        txtAiFeedbackDetail.setText(
-                                newSel.getAiFeedback() != null ? newSel.getAiFeedback() : "Chưa có nhận xét từ AI."
-                        );
-                    }
-                    // Chỉ cho phép bấm Tuyển dụng khi ứng viên đang ở trạng thái APPROVED
                     boolean canHire = "APPROVED".equalsIgnoreCase(newSel.getStatus());
                     if (btnHireCandidate != null) {
                         btnHireCandidate.setDisable(!canHire);
                     }
+                    loadCandidateDetail(newSel);
                 }
             });
         }
 
         loadCandidates();
+    }
+
+    private void loadCandidateDetail(CVExtractResponse rowItem) {
+        if (txtAiFeedbackDetail != null) {
+            txtAiFeedbackDetail.setText(
+                    rowItem.getAiFeedback() != null ? rowItem.getAiFeedback() : "Đang tải chi tiết đánh giá..."
+            );
+        }
+        if (rowItem.getCandidateId() == null) return;
+
+        new Thread(() -> {
+            try {
+                CVExtractResponse detail = candidateService.getCandidateById(rowItem.getCandidateId());
+                if (detail != null && txtAiFeedbackDetail != null) {
+                    Platform.runLater(() -> txtAiFeedbackDetail.setText(
+                            detail.getAiFeedback() != null ? detail.getAiFeedback() : "Chưa có nhận xét từ AI."
+                    ));
+                }
+            } catch (Exception ignored) {
+            }
+        }).start();
     }
 
     private void setupTable() {
@@ -92,12 +111,36 @@ public class AdminCVScreeningController {
         String selectedStatus = (cboStatusFilter != null && cboStatusFilter.getValue() != null)
                 ? cboStatusFilter.getValue()
                 : "ALL";
+        String positionKeyword = (txtPositionFilter != null && txtPositionFilter.getText() != null)
+                ? txtPositionFilter.getText().trim()
+                : "";
+        String minScoreText = (txtMinScoreFilter != null && txtMinScoreFilter.getText() != null)
+                ? txtMinScoreFilter.getText().trim()
+                : "";
 
+        Double minScore = null;
+        if (!minScoreText.isEmpty()) {
+            try {
+                minScore = Double.parseDouble(minScoreText);
+            } catch (NumberFormatException e) {
+                showMessage("Điểm tối thiểu phải là số hợp lệ (VD: 70)!", true);
+                return;
+            }
+        }
+
+        final Double finalMinScore = minScore;
         new Thread(() -> {
             try {
-                List<CVExtractResponse> list = "ALL".equalsIgnoreCase(selectedStatus)
-                        ? candidateService.getAllCandidates()
-                        : candidateService.getCandidatesByStatus(selectedStatus);
+                List<CVExtractResponse> list;
+                if (!positionKeyword.isEmpty()) {
+                    list = candidateService.getCandidatesByPosition(positionKeyword);
+                } else if (finalMinScore != null) {
+                    list = candidateService.getTopCandidatesByScore(finalMinScore);
+                } else if (!"ALL".equalsIgnoreCase(selectedStatus)) {
+                    list = candidateService.getCandidatesByStatus(selectedStatus);
+                } else {
+                    list = candidateService.getAllCandidates();
+                }
 
                 Platform.runLater(() -> {
                     if (tblCandidates != null) {
@@ -111,7 +154,16 @@ public class AdminCVScreeningController {
         }).start();
     }
 
-    // Duyệt thủ công ứng viên (nếu Manager muốn cho qua vòng CV/Phỏng vấn)
+    // Xóa bộ lọc và tải lại toàn bộ danh sách
+    @FXML
+    public void handleResetFilter() {
+        if (cboStatusFilter != null) cboStatusFilter.setValue("ALL");
+        if (txtPositionFilter != null) txtPositionFilter.clear();
+        if (txtMinScoreFilter != null) txtMinScoreFilter.clear();
+        loadCandidates();
+    }
+
+    // Duyệt thủ công ứng viên
     @FXML
     public void handleApproveCandidate() {
         changeSelectedCandidateStatus("APPROVED");
@@ -121,6 +173,32 @@ public class AdminCVScreeningController {
     @FXML
     public void handleRejectCandidate() {
         changeSelectedCandidateStatus("REJECTED");
+    }
+
+    // Xóa hồ sơ ứng viên khỏi hệ thống
+    @FXML
+    public void handleDeleteCandidate() {
+        CVExtractResponse selected = (tblCandidates != null)
+                ? tblCandidates.getSelectionModel().getSelectedItem()
+                : null;
+
+        if (selected == null) {
+            showMessage("Vui lòng chọn 1 ứng viên trong bảng để xóa!", true);
+            return;
+        }
+
+        new Thread(() -> {
+            try {
+                candidateService.deleteCandidate(selected.getCandidateId());
+                Platform.runLater(() -> {
+                    if (txtAiFeedbackDetail != null) txtAiFeedbackDetail.clear();
+                    showMessage("Đã xóa hồ sơ ứng viên: " + selected.getFullName(), false);
+                    loadCandidates();
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showMessage("Lỗi xóa ứng viên: " + e.getMessage(), true));
+            }
+        }).start();
     }
 
     // Tuyển dụng ứng viên APPROVED thành Employee chính thức
@@ -171,7 +249,7 @@ public class AdminCVScreeningController {
                             + " đã trở thành Nhân viên (Mã NV: " + newEmp.getId() + ").", false);
                     if (txtOfferSalary != null) txtOfferSalary.clear();
                     if (txtDepartmentId != null) txtDepartmentId.clear();
-                    loadCandidates(); // Tải lại bảng -> trạng thái ứng viên chuyển thành HIRED
+                    loadCandidates();
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
@@ -212,4 +290,3 @@ public class AdminCVScreeningController {
         }
     }
 }
-

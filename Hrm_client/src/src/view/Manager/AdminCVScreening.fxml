@@ -49,7 +49,13 @@
         <!-- Bảng ứng viên -->
         <VBox spacing="10.0" styleClass="cv-card-violet">
             <Region prefHeight="5.0" maxWidth="Infinity" styleClass="cv-bar-violet"/>
-            <Label text="📋 Danh sách ứng viên" styleClass="cv-card-title"/>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Label text="📋 Danh sách ứng viên" styleClass="cv-card-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <TextField fx:id="txtPositionFilter" promptText="Lọc theo vị trí..." prefWidth="170.0" styleClass="cv-input"/>
+                <TextField fx:id="txtMinScoreFilter" promptText="Điểm AI &gt;= (VD: 70)" prefWidth="145.0" styleClass="cv-input"/>
+                <Button onAction="#loadCandidates" text="🔍 Lọc" styleClass="cv-btn-reload"/>
+                <Button onAction="#handleResetFilter" text="↺ Đặt lại" styleClass="cv-btn-reload"/>
+            </HBox>
             <TableView fx:id="tblCandidates" prefHeight="235.0" maxWidth="Infinity" styleClass="cv-table">
                 <columns>
                     <TableColumn fx:id="colId" prefWidth="65.0" text="ID"/>
@@ -75,6 +81,8 @@
                     <Button fx:id="btnApprove" onAction="#handleApproveCandidate" text="✓ Duyệt ứng viên"
                             styleClass="cv-btn-approve"/>
                     <Button fx:id="btnReject" onAction="#handleRejectCandidate" text="✕ Từ chối"
+                            styleClass="cv-btn-reject"/>
+                    <Button fx:id="btnDeleteCandidate" onAction="#handleDeleteCandidate" text="🗑 Xóa hồ sơ"
                             styleClass="cv-btn-reject"/>
                 </HBox>
             </VBox>

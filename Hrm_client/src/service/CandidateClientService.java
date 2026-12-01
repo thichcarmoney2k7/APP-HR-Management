@@ -49,4 +49,31 @@ public class CandidateClientService {
                 CVExtractResponse.class
         );
     }
+    // 6. Lấy chi tiết ứng viên theo ID -> GET /api/candidates/{id}
+    public CVExtractResponse getCandidateById(Long id) throws Exception {
+        return ApiClient.get("/candidates/" + id, CVExtractResponse.class);
+    }
+    // 7. Lọc danh sách ứng viên theo vị trí ứng tuyển -> GET /api/candidates/position?position=...
+    public List<CVExtractResponse> getCandidatesByPosition(String position) throws Exception {
+        String encodedPos = URLEncoder.encode(position.trim(), StandardCharsets.UTF_8);
+        return ApiClient.getList(
+                "/candidates/position?position=" + encodedPos,
+                new TypeToken<List<CVExtractResponse>>() {}.getType()
+        );
+    }
+
+    // 8. Lọc top ứng viên có điểm AI cao -> GET /api/candidates/top?minScore=...
+    public List<CVExtractResponse> getTopCandidatesByScore(double minScore) throws Exception {
+        return ApiClient.getList(
+                "/candidates/top?minScore=" + minScore,
+                new TypeToken<List<CVExtractResponse>>() {}.getType()
+        );
+    }
+
+    // 9. Xóa ứng viên theo ID -> DELETE /api/candidates/{id}
+    public void deleteCandidate(Long id) throws Exception {
+        ApiClient.delete("/candidates/" + id);
+    }
+
+
 }

@@ -42,13 +42,19 @@ public class CandidateService {
         );
 
         String aiResponse = geminiService.callGeminiAPI(prompt);
+
+        // Chặn ngay nếu gọi API Gemini bị lỗi — không lưu điểm giả 50.0 vào DB
+        if (aiResponse == null || aiResponse.startsWith("Lỗi khi kết nối với AI Gemini:")) {
+            CVExtractResponse errorRes = new CVExtractResponse();
+            errorRes.setMessage(aiResponse != null ? aiResponse : "Không nhận được phản hồi từ Gemini AI!");
+            return errorRes;
+        }
+
         double aiScore = extractScoreFromAiResponse(aiResponse);
 
-        // Nếu ứng viên đã đăng ký tài khoản trước đó qua email thì cập nhật hồ sơ, chưa có thì tạo mới
         Candidate candidate = (request.getEmail() != null && !request.getEmail().isBlank())
                 ? candidateRepository.findByEmail(request.getEmail()).orElse(new Candidate())
                 : new Candidate();
-
 
         double threshold = (request.getPassingScore() != null)
                 ? request.getPassingScore()
@@ -62,8 +68,6 @@ public class CandidateService {
         candidate.setCvText(request.getCvText());
         candidate.setAiScore(aiScore);
         candidate.setAiFeedback(aiResponse);
-
-        // So sánh với mức điểm động thay vì 70.0 cố định
         candidate.setStatus(aiScore >= threshold ? CandidateStatus.APPROVED : CandidateStatus.REJECTED);
 
         Candidate savedCandidate = candidateRepository.save(candidate);
@@ -208,4 +212,5 @@ public class CandidateService {
         return response;
     }
 }
+
 
