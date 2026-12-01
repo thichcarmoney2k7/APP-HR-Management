@@ -81,7 +81,7 @@ public class AttendanceService {
 
         // 5. Lưu thông tin check-in vào Database
         Attendance attendance = existingAttendance.orElse(new Attendance());
-        attendance.setEmployeeId(employee.getId());
+        attendance.setEmployee(employee);
         attendance.setWorkDate(today);
         attendance.setCheckIn(now);
         attendance.setLateMinutes(lateMinutes);

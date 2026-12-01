@@ -43,12 +43,8 @@ public class Attendance {
     public Attendance() {
     }
 
-    public Long getEmployeeId() {
-        return id;
-    }
-
-    public void setEmployeeId(Long id) {
-        this.id = id;
+   public Long getEmployeeId() {
+        return employee != null ? employee.getId() : null;
     }
 
     public Long getId() {
