@@ -22,6 +22,7 @@
     </properties>
 
     <dependencies>
+
         <!-- Spring Data JPA: Kết nối Database & tự động tạo bảng từ @Entity -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -54,6 +55,8 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
+
     </dependencies>
 
     <build>

@@ -19,23 +19,25 @@ public class GeminiService {
     @Value("${gemini.api.key:}")
     private String apiKey;
 
+    @Value("${gemini.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:generateContent}")
+    private String apiUrl;
+
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /**
-     * Hàm dùng chung để gửi Prompt tới Gemini AI và lấy câu trả lời dạng văn bản
-     */
     public String callGeminiAPI(String promptText) {
         try {
             if (apiKey == null || apiKey.trim().isEmpty()) {
                 return "Lỗi cấu hình: Chưa tìm thấy gemini.api.key trong application.properties";
             }
 
-            String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent";
+            // Loại bỏ khoảng trắng và dấu ngoặc kép thừa nếu có trong file .env
+            String cleanKey = apiKey.trim().replace("\"", "").replace("'", "");
+            System.out.println("DEBUG API KEY = [" + cleanKey + "] (length: " + cleanKey.length() + ")");
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("x-goog-api-key", apiKey.trim());
+            headers.set("x-goog-api-key", cleanKey);
 
             JsonObject textPart = new JsonObject();
             textPart.addProperty("text", promptText);
@@ -61,7 +63,7 @@ public class GeminiService {
 
             HttpEntity<String> entity = new HttpEntity<>(body.toString(), headers);
 
-            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+            ResponseEntity<String> response = restTemplate.postForEntity(apiUrl, entity, String.class);
 
             JsonNode rootNode = objectMapper.readTree(response.getBody());
             JsonNode textNode = rootNode.path("candidates")

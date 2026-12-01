@@ -24,3 +24,8 @@ hs_err_pid*
 replay_pid*
 target/
 target/
+
+# keys n shit
+.env
+.env.local
+.env.*.local
