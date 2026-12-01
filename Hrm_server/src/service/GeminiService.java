@@ -16,14 +16,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Service
-public class GeminiService {
+public class  GeminiService {
 
     // Lấy API Key tự động từ file application.properties
     @Value("${gemini.api.key}")
     private String apiKey;
 
     // Endpoint chính thức của Google Gemini API (sử dụng model gemini-2.0-flash nhanh và miễn phí)
-    private static final String GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=";
+    private static final String GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=";
 
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
