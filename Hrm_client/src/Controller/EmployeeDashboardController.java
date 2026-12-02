@@ -23,10 +23,9 @@ import java.util.List;
 public class EmployeeDashboardController {
 
     private static final String VIEW_OVERVIEW = "OVERVIEW";
-    private static final String VIEW_ATTENDANCE = "/src/view/Employee/UserAttendance.fxml";
-    private static final String VIEW_TASK = "/src/view/Employee/UserTask.fxml";
-    private static final String VIEW_KPI = "/src/view/Employee/UserKPI.fxml";
-
+    private static final String VIEW_ATTENDANCE = "/src/view/Employees/UserAttendance.fxml";
+    private static final String VIEW_TASK = "/src/view/Employees/UserTask.fxml";
+    private static final String VIEW_KPI = "/src/view/Employees/UserKPI.fxml";
     @FXML private BorderPane mainBorderPane;
     @FXML private VBox contentContainer;
     @FXML private VBox overviewView;

@@ -148,9 +148,27 @@ public class KPIService {
 
      */
     public List<KPISummaryResponse> getCompanyKPIByMonth(String monthYear) {
+        LocalDate startDate;
+        LocalDate endDate;
+        if (monthYear.length() == 10) {
+            startDate = LocalDate.parse(monthYear);
+            endDate = startDate;
+        } else {
+            YearMonth ym = YearMonth.parse(monthYear);
+            startDate = ym.atDay(1);
+            endDate = ym.atEndOfMonth();
+        }
+
         return kpiRepository.findByMonthYear(monthYear)
                 .stream()
-                .map(kpi -> mapToResponse(kpi, 0, 0, 0, 0))
+                .map(kpi -> {
+                    Long empId = kpi.getEmployee().getId();
+                    long total = taskRepository.countByEmployeeIdAndAssignedDateBetween(empId, startDate, endDate);
+                    long done = taskRepository.countByEmployeeIdAndCompletedAndAssignedDateBetween(empId, true, startDate, endDate);
+                    List<Attendance> atts = attendanceRepository.findByEmployeeIdAndWorkDateBetween(empId, startDate, endDate);
+                    int late = atts.stream().mapToInt(a -> a.getLateMinutes() != null ? a.getLateMinutes() : 0).sum();
+                    return mapToResponse(kpi, (int) total, (int) done, atts.size(), late);
+                })
                 .collect(Collectors.toList());
     }
 
@@ -169,4 +187,102 @@ public class KPIService {
         res.setTotalLateMinutes(totalLateMinutes);
         return res;
     }
+
+    /**
+     * 5. Đánh giá KPI nhân viên THEO NGÀY bằng AI & Lưu/Cập nhật Database
+     * @param dateStr định dạng "yyyy-MM-dd" (vd: "2026-12-02")
+     */
+    public KPISummaryResponse evaluateEmployeeDailyKPI(Long employeeId, String dateStr) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên!"));
+
+        LocalDate targetDate = LocalDate.parse(dateStr);
+
+        // Đếm task được giao trong đúng ngày targetDate
+        long totalTasks = taskRepository.countByEmployeeIdAndAssignedDateBetween(employeeId, targetDate, targetDate);
+        long completedTasks = taskRepository.countByEmployeeIdAndCompletedAndAssignedDateBetween(employeeId, true, targetDate, targetDate);
+        double taskCompletionRate = totalTasks > 0 ? ((double) completedTasks / totalTasks) * 100 : 100.0;
+
+        // Lấy dữ liệu chấm công của đúng ngày targetDate
+        List<Attendance> attendances = attendanceRepository.findByEmployeeIdAndWorkDateBetween(employeeId, targetDate, targetDate);
+        int daysWorked = attendances.size();
+        int lateMinutes = attendances.stream()
+                .mapToInt(a -> a.getLateMinutes() != null ? a.getLateMinutes() : 0)
+                .sum();
+
+        String attendanceStatus = daysWorked == 0
+                ? "Vắng mặt / Chưa chấm công"
+                : (lateMinutes > 0 ? "Đi muộn " + lateMinutes + " phút" : "Đúng giờ");
+
+        String prompt = String.format("""
+            Hãy đánh giá hiệu suất làm việc (KPI) TRONG NGÀY của nhân viên:
+            - Họ tên: %s (Vị trí: %s)
+            - Ngày đánh giá: %s
+            - Trạng thái chấm công: %s
+            - Số Task được giao trong ngày: %d
+            - Số Task đã hoàn thành: %d (Tỷ lệ: %.1f%%)
+
+            Yêu cầu:
+            1. Nhận xét ngắn gọn thái độ chuyên cần và hiệu suất công việc trong ngày.
+            2. Gợi ý mức thưởng nóng trong ngày (VNĐ, nếu xuất sắc).
+            """,
+                employee.getFullName(), employee.getPosition(), dateStr,
+                attendanceStatus, totalTasks, completedTasks, taskCompletionRate
+        );
+
+        String aiFeedback = geminiService.callGeminiAPI(prompt);
+
+        // Tính điểm KPI ngày: kết hợp chuyên cần + tiến độ task (trừ điểm nếu vắng hoặc đi muộn)
+        double dailyScore = daysWorked == 0 ? 0.0 : Math.max(0.0, taskCompletionRate - (lateMinutes * 0.5));
+        double dailyBonus = (daysWorked > 0 && lateMinutes == 0 && totalTasks > 0 && completedTasks == totalTasks)
+                ? 100000.0 : 0.0;
+
+        // Lưu vào bảng KPI với monthYear = "yyyy-MM-dd"
+        KPI kpi = kpiRepository.findByEmployeeIdAndMonthYear(employeeId, dateStr)
+                .orElse(new KPI());
+
+        kpi.setEmployee(employee);
+        kpi.setMonthYear(dateStr);
+        kpi.setTargetKpi(100.0);
+        kpi.setAchievedKpi(dailyScore);
+        kpi.setAiFeedback(aiFeedback);
+        kpi.setBonusAmount(dailyBonus);
+
+        KPI savedKpi = kpiRepository.save(kpi);
+
+        return mapToResponse(savedKpi, (int) totalTasks, (int) completedTasks, daysWorked, lateMinutes);
+    }
+
+    /**
+     * 6. Xem chi tiết KPI theo ngày của 1 nhân viên
+     */
+    public KPISummaryResponse getKPIByEmployeeAndDate(Long employeeId, String dateStr) {
+        Optional<KPI> kpiOpt = kpiRepository.findByEmployeeIdAndMonthYear(employeeId, dateStr);
+        if (kpiOpt.isEmpty()) {
+            KPISummaryResponse response = new KPISummaryResponse();
+            response.setAiFeedback("Chưa có dữ liệu đánh giá KPI cho ngày " + dateStr);
+            return response;
+        }
+
+        LocalDate targetDate = LocalDate.parse(dateStr);
+        long totalTasks = taskRepository.countByEmployeeIdAndAssignedDateBetween(employeeId, targetDate, targetDate);
+        long completedTasks = taskRepository.countByEmployeeIdAndCompletedAndAssignedDateBetween(employeeId, true, targetDate, targetDate);
+        List<Attendance> attendances = attendanceRepository.findByEmployeeIdAndWorkDateBetween(employeeId, targetDate, targetDate);
+        int lateMinutes = attendances.stream().mapToInt(a -> a.getLateMinutes() != null ? a.getLateMinutes() : 0).sum();
+
+        return mapToResponse(kpiOpt.get(), (int) totalTasks, (int) completedTasks, attendances.size(), lateMinutes);
+    }
+
+    /**
+     * 7. Xem lịch sử KPI theo ngày của 1 nhân viên
+     */
+    public List<KPISummaryResponse> getDailyKPIHistoryByEmployee(Long employeeId) {
+        return kpiRepository.findDailyHistoryByEmployee(employeeId)
+                .stream()
+                .map(kpi -> mapToResponse(kpi, 0, 0, 0, 0))
+                .collect(Collectors.toList());
+    }
+
+
 }
+

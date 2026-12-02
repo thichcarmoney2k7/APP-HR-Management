@@ -96,4 +96,22 @@ public class KPIController {
                     .body(Map.of("success", false, "message", e.getMessage()));
         }
     }
+    @PostMapping("/evaluate-daily")
+    public ResponseEntity<KPISummaryResponse> evaluateDailyKPI(
+            @RequestParam Long employeeId,
+            @RequestParam String date) {
+        return ResponseEntity.ok(kpiService.evaluateEmployeeDailyKPI(employeeId, date));
+    }
+
+    @GetMapping("/daily")
+    public ResponseEntity<KPISummaryResponse> getDailyKPI(
+            @RequestParam Long employeeId,
+            @RequestParam String date) {
+        return ResponseEntity.ok(kpiService.getKPIByEmployeeAndDate(employeeId, date));
+    }
+
+    @GetMapping("/daily/history/{employeeId}")
+    public ResponseEntity<List<KPISummaryResponse>> getDailyKPIHistory(@PathVariable Long employeeId) {
+        return ResponseEntity.ok(kpiService.getDailyKPIHistoryByEmployee(employeeId));
+    }
 }

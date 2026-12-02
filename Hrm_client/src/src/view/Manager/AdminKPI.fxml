@@ -3,8 +3,10 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
@@ -35,23 +37,43 @@
             </ImageView>
             <VBox spacing="4.0" HBox.hgrow="ALWAYS">
                 <Label text="✦ PERFORMANCE &amp; AI KPI ANALYTICS" styleClass="kpi-hero-tag"/>
-                <Label text="Đánh giá KPI &amp; Thưởng hiệu suất bằng AI" styleClass="kpi-hero-title" wrapText="true"/>
-                <Label text="Tổng hợp tiến độ công việc, chuyên cần và để Gemini AI đánh giá KPI theo tháng."
+                <Label text="Đánh giá KPI &amp; Thưởng hiệu suất bằng Gemini AI" styleClass="kpi-hero-title" wrapText="true"/>
+                <Label text="Tổng hợp tiến độ công việc, dữ liệu chấm công và để AI phân tích hiệu suất theo Tháng hoặc theo Ngày."
                        styleClass="kpi-hero-sub" wrapText="true"/>
             </VBox>
         </HBox>
 
-        <!-- Thanh chọn nhân viên & tháng -->
-        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="kpi-card-purple">
-            <Label text="Nhân viên:" styleClass="kpi-label"/>
-            <ComboBox fx:id="cboEmployee" prefWidth="240.0" styleClass="kpi-combo"/>
-            <Label text="Tháng (yyyy-MM):" styleClass="kpi-label"/>
-            <TextField fx:id="txtMonthYear" prefWidth="125.0" promptText="2026-11" styleClass="kpi-input"/>
-            <Button fx:id="btnEvaluateKPI" onAction="#handleEvaluateKPI" text="✦ Đánh giá KPI bằng AI"
-                    styleClass="kpi-btn-ai"/>
-            <Button fx:id="btnLoadReport" onAction="#loadCompanyReport" text="📊 Tải báo cáo tháng"
-                    styleClass="kpi-btn-report"/>
-        </HBox>
+        <!-- Bảng điều khiển 2 chế độ: Theo Tháng & Theo Ngày -->
+        <VBox spacing="12.0" styleClass="kpi-card-purple">
+            <!-- Hàng 1: Chọn nhân viên & Đánh giá theo THÁNG -->
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Label text="👤 Nhân viên:" styleClass="kpi-label" prefWidth="85.0"/>
+                <ComboBox fx:id="cboEmployee" prefWidth="240.0" styleClass="kpi-combo"/>
+
+                <Separator orientation="VERTICAL" prefHeight="26.0"/>
+
+                <Label text="📅 Tháng (yyyy-MM):" styleClass="kpi-label"/>
+                <TextField fx:id="txtMonthYear" prefWidth="115.0" promptText="2026-12" styleClass="kpi-input"/>
+                <Button fx:id="btnEvaluateKPI" onAction="#handleEvaluateKPI" text="✦ AI Chấm KPI Tháng"
+                        styleClass="kpi-btn-ai"/>
+                <Button fx:id="btnLoadReport" onAction="#loadCompanyReport" text="📊 Báo cáo Tháng"
+                        styleClass="kpi-btn-report"/>
+            </HBox>
+
+            <Separator/>
+
+            <!-- Hàng 2: Đánh giá nhanh & Báo cáo theo NGÀY -->
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Label text="📆 Đánh giá ngày:" styleClass="kpi-label" prefWidth="115.0"/>
+                <DatePicker fx:id="dpKpiDate" prefWidth="160.0" styleClass="kpi-input"/>
+                <Button fx:id="btnEvaluateDailyKPI" onAction="#handleEvaluateDailyKPI" text="⚡ AI Chấm KPI Ngày"
+                        style="-fx-background-color: linear-gradient(to right, #0d9488, #0284c7); -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 15; -fx-cursor: hand;"/>
+                <Button fx:id="btnLoadDailyReport" onAction="#loadDailyCompanyReport" text="📋 Báo cáo Ngày"
+                        style="-fx-background-color: #334155; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 15; -fx-cursor: hand;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="💡 Chọn 1 dòng trong bảng để xem nhận xét AI" style="-fx-text-fill: #64748b; -fx-font-size: 11.5px;"/>
+            </HBox>
+        </VBox>
 
         <Label fx:id="lblStatusMessage" text="" styleClass="kpi-status" wrapText="true"/>
 
@@ -59,29 +81,32 @@
         <HBox spacing="16.0" maxWidth="Infinity">
             <VBox spacing="10.0" HBox.hgrow="ALWAYS" styleClass="kpi-card-blue">
                 <Region prefHeight="5.0" maxWidth="Infinity" styleClass="kpi-bar-blue"/>
-                <Label text="📋 Báo cáo KPI theo tháng" styleClass="kpi-card-title"/>
-                <TableView fx:id="tblCompanyKPI" prefHeight="265.0" maxWidth="Infinity" styleClass="kpi-table">
+                <HBox alignment="CENTER_LEFT">
+                    <Label fx:id="lblReportTableTitle" text="📋 Báo cáo KPI toàn công ty" styleClass="kpi-card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                </HBox>
+                <TableView fx:id="tblCompanyKPI" prefHeight="310.0" maxWidth="Infinity" styleClass="kpi-table">
                     <columns>
-                        <TableColumn fx:id="colEmployeeId" prefWidth="70.0" text="Mã NV"/>
-                        <TableColumn fx:id="colEmployeeName" prefWidth="180.0" text="Họ tên"/>
-                        <TableColumn fx:id="colMonthYear" prefWidth="105.0" text="Tháng"/>
-                        <TableColumn fx:id="colCompletionRate" prefWidth="125.0" text="Tỷ lệ (%)"/>
-                        <TableColumn fx:id="colBonusAmount" prefWidth="145.0" text="Thưởng đề xuất"/>
+                        <TableColumn fx:id="colEmployeeId" prefWidth="65.0" text="Mã NV"/>
+                        <TableColumn fx:id="colEmployeeName" prefWidth="175.0" text="Họ tên"/>
+                        <TableColumn fx:id="colMonthYear" prefWidth="115.0" text="Kỳ (Tháng/Ngày)"/>
+                        <TableColumn fx:id="colCompletionRate" prefWidth="115.0" text="Điểm / Tỷ lệ (%)"/>
+                        <TableColumn fx:id="colBonusAmount" prefWidth="140.0" text="Thưởng đề xuất"/>
                     </columns>
                 </TableView>
             </VBox>
 
-            <VBox spacing="10.0" prefWidth="370.0" styleClass="kpi-card-rose">
+            <VBox spacing="10.0" prefWidth="390.0" styleClass="kpi-card-rose">
                 <Region prefHeight="5.0" maxWidth="Infinity" styleClass="kpi-bar-rose"/>
-                <Label text="🎯 Chi tiết đánh giá" styleClass="kpi-card-title"/>
+                <Label text="🎯 Chi tiết đánh giá AI" styleClass="kpi-card-title"/>
                 <VBox spacing="7.0" styleClass="kpi-stats-box">
                     <Label fx:id="lblTaskStats" text="Tiến độ Task: --" styleClass="kpi-stat-line"/>
                     <Label fx:id="lblAttendanceStats" text="Chuyên cần: --" styleClass="kpi-stat-line"/>
                     <Label fx:id="lblBonusDetail" text="Thưởng đề xuất: --" styleClass="kpi-stat-bonus"/>
                 </VBox>
-                <TextArea fx:id="txtAiFeedback" editable="false" prefHeight="155.0" wrapText="true"
+                <TextArea fx:id="txtAiFeedback" editable="false" prefHeight="195.0" wrapText="true"
                           styleClass="kpi-textarea"
-                          promptText="Nhận xét chi tiết từ AI..."/>
+                          promptText="Nhận xét chi tiết từ Gemini AI sẽ hiển thị tại đây..."/>
             </VBox>
         </HBox>
     </VBox>

@@ -47,4 +47,30 @@ public class KPIClientService {
         }
         return ApiClient.getList(endpoint, new TypeToken<List<KPISummaryResponse>>() {}.getType());
     }
+    //5. lấy kpi theo ngày
+    public KPISummaryResponse evaluateEmployeeDailyKPI(Long employeeId, String dateStr) throws Exception {
+        String encodedDate = URLEncoder.encode(dateStr.trim(), StandardCharsets.UTF_8);
+        return ApiClient.post(
+                "/kpis/evaluate-daily?employeeId=" + employeeId + "&date=" + encodedDate,
+                null,
+                KPISummaryResponse.class
+        );
+    }
+
+    // 6. Xem chi tiết KPI của 1 nhân viên trong 1 ngày cụ thể -> GET /api/kpis/daily
+    public KPISummaryResponse getKPIByEmployeeAndDate(Long employeeId, String dateStr) throws Exception {
+        String encodedDate = URLEncoder.encode(dateStr.trim(), StandardCharsets.UTF_8);
+        return ApiClient.get(
+                "/kpis/daily?employeeId=" + employeeId + "&date=" + encodedDate,
+                KPISummaryResponse.class
+        );
+    }
+
+    // 7. Xem lịch sử KPI theo ngày của 1 nhân viên -> GET /api/kpis/daily/history/{employeeId}
+    public List<KPISummaryResponse> getDailyKPIHistoryByEmployee(Long employeeId) throws Exception {
+        return ApiClient.getList(
+                "/kpis/daily/history/" + employeeId,
+                new TypeToken<List<KPISummaryResponse>>() {}.getType()
+        );
+    }
 }

@@ -12,6 +12,7 @@ public class EmployeeResponse {
     private String phone;
     private String position;
     private EmployeeResponse manager;
+    private Boolean faceLocked;
 
     public EmployeeResponse() {
     }
@@ -109,6 +110,14 @@ public class EmployeeResponse {
 
     public void setManager(EmployeeResponse manager) {
         this.manager = manager;
+    }
+
+    public Boolean getFaceLocked() {
+        return faceLocked;
+    }
+
+    public void setFaceLocked(Boolean faceLocked) {
+        this.faceLocked = faceLocked;
     }
 
     @Override

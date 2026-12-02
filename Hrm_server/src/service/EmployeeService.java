@@ -141,8 +141,11 @@ public class EmployeeService {
         if (imageBase64 == null || imageBase64.isBlank()) {
             throw new RuntimeException("Dữ liệu ảnh khuôn mặt không hợp lệ!");
         }
-
         Employee employee = getEmployeeById(employeeId);
+
+        if (Boolean.TRUE.equals(employee.getFaceLocked())) {
+            throw new RuntimeException("Khuôn mặt đã được khóa! Vui lòng liên hệ Admin để mở khóa đăng ký lại.");
+        }
 
         // Lọc prefix data:image/...;base64, nếu có để lưu chuỗi Base64 sạch
         String trimmed = imageBase64.trim();
@@ -182,6 +185,13 @@ public class EmployeeService {
             return true;
         }
         return false;
+    }
+
+    public void unlockFaceRegistration(Long employeeId) {
+        Employee emp = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên!"));
+        emp.setFaceLocked(false);
+        employeeRepository.save(emp);
     }
 
 }

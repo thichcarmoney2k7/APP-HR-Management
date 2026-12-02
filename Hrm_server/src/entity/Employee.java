@@ -46,6 +46,9 @@ public class Employee {
     @JoinColumn(name = "manager_id")
     private Employee manager;
 
+    @Column(name = "face_locked")
+    private Boolean faceLocked = false;
+
     public Employee() {
     }
 
@@ -161,4 +164,7 @@ public class Employee {
     public void setManager(Employee manager) {
         this.manager = manager;
     }
+
+    public Boolean getFaceLocked() { return faceLocked; }
+    public void setFaceLocked(Boolean faceLocked) { this.faceLocked = faceLocked; }
 }

@@ -2,8 +2,10 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
@@ -11,6 +13,7 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fitToWidth="true" styleClass="emp-root" stylesheets="@employee.css"
@@ -22,6 +25,7 @@
             <Insets bottom="24.0" left="22.0" right="22.0" top="10.0"/>
         </padding>
 
+        <!-- Hero Banner -->
         <HBox alignment="CENTER_LEFT" spacing="16.0" maxWidth="Infinity" styleClass="emp-hero">
             <ImageView fitHeight="74.0" fitWidth="110.0" preserveRatio="true">
                 <image>
@@ -30,50 +34,74 @@
                 </image>
             </ImageView>
             <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                <Label text="✦ KPI CÁ NHÂN &amp; NHẬN XÉT AI"
+                <Label text="✦ KPI CÁ NHÂN &amp; NHẬN XÉT AI (THÁNG &amp; NGÀY)"
                        style="-fx-text-fill: #fde047; -fx-font-size: 11.5px; -fx-font-weight: bold;"/>
-                <Label text="Tra cứu hiệu suất tháng, tiền thưởng &amp; lịch sử KPI"
+                <Label text="Tra cứu hiệu suất công việc, tiền thưởng &amp; đánh giá từ Gemini AI"
                        style="-fx-text-fill: #ffffff; -fx-font-size: 18px; -fx-font-weight: bold;" wrapText="true"/>
-                <Label text="Chọn tháng (yyyy-MM) hoặc bấm vào một dòng trong bảng lịch sử để xem chi tiết KPI và nhận xét từ Gemini AI."
+                <Label text="Tra cứu kết quả KPI theo tháng (yyyy-MM) hoặc theo từng ngày làm việc, và xem lại toàn bộ lịch sử đánh giá."
                        style="-fx-text-fill: #f0fdfa; -fx-font-size: 12.5px;" wrapText="true"/>
             </VBox>
         </HBox>
 
-        <!-- Thanh chọn tháng -->
-        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="emp-card-teal">
-            <Label text="Tháng (yyyy-MM):" style="-fx-font-weight: bold;"/>
-            <TextField fx:id="txtMonthYear" prefWidth="135.0" promptText="2026-11" styleClass="emp-input"/>
-            <Button onAction="#loadMonthlyKPI" styleClass="emp-btn-teal" text="Tra cứu KPI tháng"/>
-            <Button onAction="#loadKPIHistory" styleClass="emp-nav-btn" text="Tải lại lịch sử"/>
+        <!-- Thanh bộ lọc Tháng & Ngày -->
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="emp-card-teal">
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <Label text="📅 Tháng (yyyy-MM):" style="-fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                <TextField fx:id="txtMonthYear" prefWidth="120.0" promptText="2026-12" styleClass="emp-input"/>
+                <Button onAction="#loadMonthlyKPI" styleClass="emp-btn-teal" text="Xem KPI tháng"/>
+            </HBox>
+
+            <Separator orientation="VERTICAL" prefHeight="28.0"/>
+
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <Label text="📆 Hoặc chọn ngày:" style="-fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
+                <DatePicker fx:id="dpKpiDate" prefWidth="145.0" styleClass="emp-input"/>
+                <Button onAction="#loadDailyKPI"
+                        style="-fx-background-color: #4f46e5; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;"
+                        text="Xem KPI ngày"/>
+            </HBox>
+
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button onAction="#loadKPIHistory" styleClass="emp-nav-btn" text="↻ Làm mới lịch sử"/>
         </HBox>
 
         <Label fx:id="lblStatusMessage" text="" style="-fx-font-weight: bold; -fx-font-size: 13px;" wrapText="true"/>
 
-        <!-- Chi tiết KPI tháng + Bảng lịch sử -->
+        <!-- Chi tiết KPI + Bảng lịch sử -->
         <HBox spacing="16.0" maxWidth="Infinity">
-            <VBox spacing="10.0" prefWidth="420.0" styleClass="emp-card-purple">
-                <Label text="Chi tiết KPI theo tháng" styleClass="emp-card-title" style="-fx-text-fill: #7e22ce;"/>
-                <Label fx:id="lblCompletionRate" text="Tỷ lệ hoàn thành KPI: --"
-                       style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0284c7;"/>
-                <Label fx:id="lblTaskSummary" text="Công việc hoàn thành: --"
-                       style="-fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
-                <Label fx:id="lblAttendanceSummary" text="Ngày đi làm: --"
-                       style="-fx-font-weight: bold; -fx-text-fill: #0f172a;"/>
-                <Label fx:id="lblBonusAmount" text="Thưởng KPI: --"
-                       style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0d9488;"/>
+            <VBox spacing="12.0" prefWidth="430.0" styleClass="emp-card-purple">
+                <Label text="🎯 Chi tiết kết quả đánh giá" styleClass="emp-card-title" style="-fx-text-fill: #7e22ce;"/>
 
-                <Label text="Nhận xét từ AI:" style="-fx-font-weight: bold;"/>
-                <TextArea fx:id="txtAiFeedback" editable="false" prefHeight="165.0" wrapText="true"
+                <!-- Khung chỉ số nổi bật -->
+                <VBox spacing="8.0"
+                      style="-fx-background-color: #f8fafc; -fx-background-radius: 10; -fx-padding: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
+                    <Label fx:id="lblCompletionRate" text="Điểm / Tỷ lệ KPI: --"
+                           style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #0284c7;"/>
+                    <Label fx:id="lblTaskSummary" text="Công việc hoàn thành: --"
+                           style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #334155;"/>
+                    <Label fx:id="lblAttendanceSummary" text="Chuyên cần: --"
+                           style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #334155;"/>
+                    <Separator/>
+                    <Label fx:id="lblBonusAmount" text="Thưởng KPI: --"
+                           style="-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #0d9488;"/>
+                </VBox>
+
+                <Label text="🤖 Nhận xét chi tiết từ Gemini AI:" style="-fx-font-weight: bold; -fx-text-fill: #1e293b;"/>
+                <TextArea fx:id="txtAiFeedback" editable="false" prefHeight="185.0" wrapText="true"
                           styleClass="emp-input" promptText="Nhận xét KPI từ AI sẽ hiển thị tại đây..."/>
             </VBox>
 
             <VBox spacing="10.0" HBox.hgrow="ALWAYS" styleClass="emp-card-blue">
-                <Label text="Lịch sử KPI qua các tháng" styleClass="emp-card-title"/>
-                <TableView fx:id="tblKpiHistory" prefHeight="330.0" maxWidth="Infinity">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="📋 Lịch sử đánh giá KPI (Tháng &amp; Ngày)" styleClass="emp-card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Bấm vào 1 dòng để xem chi tiết" style="-fx-text-fill: #64748b; -fx-font-size: 11.5px;"/>
+                </HBox>
+                <TableView fx:id="tblKpiHistory" prefHeight="370.0" maxWidth="Infinity">
                     <columns>
-                        <TableColumn fx:id="colMonthYear" prefWidth="110.0" text="Tháng"/>
-                        <TableColumn fx:id="colCompletionRate" prefWidth="125.0" text="Tỷ lệ (%)"/>
-                        <TableColumn fx:id="colBonusAmount" prefWidth="145.0" text="Thưởng KPI"/>
+                        <TableColumn fx:id="colMonthYear" prefWidth="120.0" text="Kỳ (Tháng/Ngày)"/>
+                        <TableColumn fx:id="colCompletionRate" prefWidth="115.0" text="Điểm / Tỷ lệ (%)"/>
+                        <TableColumn fx:id="colBonusAmount" prefWidth="135.0" text="Thưởng KPI (VNĐ)"/>
                         <TableColumn fx:id="colFeedback" prefWidth="280.0" text="Nhận xét AI"/>
                     </columns>
                 </TableView>

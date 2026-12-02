@@ -43,6 +43,7 @@ public class TaskService {
         Task task = new Task();
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
+        task.setEmployee(employee);
         task.setEmployeeId(employee.getId());
         task.setCompleted(false);
         task.setAssignedDate(LocalDate.now());

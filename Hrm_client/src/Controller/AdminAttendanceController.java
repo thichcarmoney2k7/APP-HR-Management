@@ -298,4 +298,11 @@ public class AdminAttendanceController {
             lblMessage.setStyle(isError ? "-fx-text-fill: #e74c3c;" : "-fx-text-fill: #27ae60;");
         }
     }
+    private void updateFaceButtonState(EmployeeResponse emp) {
+        if (emp == null || btnRegisterFace == null) return;
+
+        boolean isLocked = Boolean.TRUE.equals(emp.getFaceLocked());
+        btnRegisterFace.setDisable(isLocked);
+        btnRegisterFace.setText(isLocked ? "🔒 Đã khóa Face ID" : "📷 Đăng ký Face ID");
+    }
 }
