@@ -2,6 +2,8 @@ package entity;//Dữ liệu ứng viên & kết quả trích xuất CV
 import enums.CandidateStatus;
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "candidates")
 public class Candidate {
@@ -37,6 +39,12 @@ public class Candidate {
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
     private CandidateStatus status = CandidateStatus.PENDING;
+
+    @Column(name = "scheduled_interview_time")
+    private java.time.LocalDateTime scheduledInterviewTime;
+
+    @Column(name = "interview_duration_minutes")
+    private Integer interviewDurationMinutes = 15;
 
     private String interviewQuestions;
 
@@ -144,5 +152,8 @@ public class Candidate {
 
     public void setInterviewQuestions(String interviewQuestions) {
         this.interviewQuestions = interviewQuestions;
+    }
+
+    public void setScheduledInterviewTime(LocalDateTime scheduled) {
     }
 }

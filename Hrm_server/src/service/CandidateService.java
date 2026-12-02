@@ -18,6 +18,9 @@ public class CandidateService {
     @Value("${recruitment.default-passing-score:70.0}")
     private double defaultPassingScore;
 
+    private String scheduledInterviewTime; // Định dạng "yyyy-MM-dd HH:mm"
+    private Integer interviewDurationMinutes;
+
     private final CandidateRepository candidateRepository;
     private final GeminiService geminiService;
 
@@ -211,6 +214,23 @@ public class CandidateService {
         response.setMessage(message);
         return response;
     }
+
+    public CVExtractResponse scheduleInterview(Long id, String dateTimeStr) {
+        Candidate candidate = candidateRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy ứng viên!"));
+        if (candidate.getStatus() != CandidateStatus.APPROVED) {
+            throw new RuntimeException("Chỉ ứng viên đạt vòng CV (APPROVED) mới được đặt lịch phỏng vấn!");
+        }
+        java.time.LocalDateTime scheduled = java.time.LocalDateTime.parse(dateTimeStr); // ISO: yyyy-MM-ddTHH:mm
+        if (scheduled.isBefore(java.time.LocalDateTime.now())) {
+            throw new RuntimeException("Thời gian phỏng vấn phải ở trong tương lai!");
+        }
+        candidate.setScheduledInterviewTime(scheduled);
+        candidateRepository.save(candidate);
+        return mapToResponse(candidate, "Đặt lịch phỏng vấn thành công vào lúc " + dateTimeStr.replace("T", " "));
+    }
+
+
 }
 
 

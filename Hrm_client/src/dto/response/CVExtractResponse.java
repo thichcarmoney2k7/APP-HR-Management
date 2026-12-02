@@ -13,6 +13,8 @@ public class CVExtractResponse {
     private String status;
     private String interviewQuestions;
     private String message;
+    private String scheduledInterviewTime;
+    private Integer interviewDurationMinutes;
 
     public CVExtractResponse() {
     }
@@ -119,5 +121,22 @@ public class CVExtractResponse {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    // 2. Viết đầy đủ Getter & Setter ở cuối class
+    public String getScheduledInterviewTime() {
+        return scheduledInterviewTime;
+    }
+
+    public void setScheduledInterviewTime(String scheduledInterviewTime) {
+        this.scheduledInterviewTime = scheduledInterviewTime;
+    }
+
+    public Integer getInterviewDurationMinutes() {
+        return interviewDurationMinutes;
+    }
+
+    public void setInterviewDurationMinutes(Integer interviewDurationMinutes) {
+        this.interviewDurationMinutes = interviewDurationMinutes;
     }
 }

@@ -2,6 +2,8 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextArea?>
@@ -28,15 +30,29 @@
                 </image>
             </ImageView>
             <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                <Label text="✦ BƯỚC 2 &amp; 3 • PHỎNG VẤN TRỰC TUYẾN CÙNG AI"
+                <Label text="✦ BƯỚC 2 &amp; 3 • ĐẶT LỊCH &amp; PHỎNG VẤN TRỰC TUYẾN CÙNG AI"
                        style="-fx-text-fill: #fde047; -fx-font-size: 11.5px; -fx-font-weight: bold;"/>
-                <Label text="Nhận câu hỏi phỏng vấn, quay camera giám sát &amp; nộp bài"
+                <Label text="Đặt lịch hẹn, nhận câu hỏi phỏng vấn &amp; nộp bài (45 phút)"
                        style="-fx-text-fill: #ffffff; -fx-font-size: 18px; -fx-font-weight: bold;" wrapText="true"/>
-                <Label text="Chỉ mở khóa khi CV đạt trạng thái APPROVED. Bấm 'Bắt đầu phỏng vấn AI' để bật camera và lấy câu hỏi."
+                <Label text="Chỉ mở khóa khi CV đạt trạng thái APPROVED. Đặt lịch hẹn trước khi bấm 'Bắt đầu phỏng vấn AI'."
                        style="-fx-text-fill: #fdf4ff; -fx-font-size: 12.5px;" wrapText="true"/>
             </VBox>
-            <Button fx:id="btnStartInterview" onAction="#handleStartInterview"
-                    styleClass="btn-cyan-blue" text="▶ Bắt đầu phỏng vấn AI"/>
+            <VBox alignment="CENTER_RIGHT" spacing="6.0">
+                <Button fx:id="btnStartInterview" onAction="#handleStartInterview"
+                        styleClass="btn-cyan-blue" text="▶ Bắt đầu phỏng vấn AI"/>
+                <Label fx:id="lblCountdownTimer" text="⏱ Thời gian còn lại: 45:00"
+                       style="-fx-text-fill: #fde047; -fx-font-weight: bold; -fx-font-size: 13.5px;"/>
+            </VBox>
+        </HBox>
+
+        <!-- Thanh Đặt lịch phỏng vấn -->
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="card-cyan">
+            <Label text="📅 Đặt lịch phỏng vấn:" style="-fx-font-weight: bold; -fx-text-fill: #0369a1; -fx-font-size: 13.5px;"/>
+            <DatePicker fx:id="dpInterviewDate" promptText="Chọn ngày phỏng vấn" prefWidth="165.0"/>
+            <ComboBox fx:id="cboInterviewTime" promptText="Chọn giờ" prefWidth="115.0"/>
+            <Button fx:id="btnBookSchedule" onAction="#handleBookSchedule" text="✓ Xác nhận đặt lịch" styleClass="btn-cyan-blue"/>
+            <Label fx:id="lblScheduledInfo" text="Chưa đặt lịch hẹn" HBox.hgrow="ALWAYS"
+                   style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12.5px;" wrapText="true"/>
         </HBox>
 
         <Label fx:id="lblStatusMessage" text="" style="-fx-font-weight: bold; -fx-font-size: 13px;" wrapText="true"/>

@@ -123,4 +123,13 @@ public class CandidateController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("success", false, "message", "Không tìm thấy ứng viên có ID: " + id));
     }
+
+    @PutMapping("/{id}/schedule")
+    public ResponseEntity<?> scheduleInterview(@PathVariable Long id, @RequestParam String time) {
+        try {
+            return ResponseEntity.ok(candidateService.scheduleInterview(id, time));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+        }
+    }
 }

@@ -74,6 +74,11 @@ public class CandidateClientService {
     public void deleteCandidate(Long id) throws Exception {
         ApiClient.delete("/candidates/" + id);
     }
+    //10. setup lịch pv
+    public CVExtractResponse scheduleInterview(Long candidateId, String isoDateTime) throws Exception {
+        String encoded = URLEncoder.encode(isoDateTime, StandardCharsets.UTF_8);
+        return ApiClient.put("/candidates/" + candidateId + "/schedule?time=" + encoded, null, CVExtractResponse.class);
+    }
 
 
 }
