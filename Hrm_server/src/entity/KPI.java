@@ -16,8 +16,8 @@ public class KPI {
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
 
-    @Column(name = "month_year", nullable = false, length = 7)
-    private String monthYear; // VD: "2026-11"
+    @Column(name = "month_year", length = 20, nullable = false)
+    private String monthYear;
 
     @Column(name = "target_kpi", nullable = false)
     private Double targetKpi;

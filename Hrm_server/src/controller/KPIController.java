@@ -97,10 +97,16 @@ public class KPIController {
         }
     }
     @PostMapping("/evaluate-daily")
-    public ResponseEntity<KPISummaryResponse> evaluateDailyKPI(
+    public ResponseEntity<?> evaluateDailyKPI(
             @RequestParam Long employeeId,
             @RequestParam String date) {
-        return ResponseEntity.ok(kpiService.evaluateEmployeeDailyKPI(employeeId, date));
+        try {
+            return ResponseEntity.ok(kpiService.evaluateEmployeeDailyKPI(employeeId, date));
+        } catch (Exception e) {
+            e.printStackTrace(); // In chi tiết dòng lỗi ra Console của IntelliJ bên Server
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("success", false, "message", e.getMessage() != null ? e.getMessage() : e.toString()));
+        }
     }
 
     @GetMapping("/daily")

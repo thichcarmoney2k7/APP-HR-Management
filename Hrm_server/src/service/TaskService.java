@@ -60,10 +60,9 @@ public class TaskService {
     public List<TaskResponse> getAllTasks() {
         return taskRepository.findAll()
                 .stream()
-                .map(task -> mapToResponse(task, getEmployeeName(task.getEmployeeId()), "Thành công"))
+                .map(task -> mapToResponse(task, resolveEmployeeName(task), "Thành công"))
                 .collect(Collectors.toList());
     }
-
     /**
      * 3. Lấy danh sách tất cả task của 1 nhân viên (Repo method 1)
      */
@@ -118,9 +117,7 @@ public class TaskService {
         task.setCompleted(isCompleted);
         Task updatedTask = taskRepository.save(task);
 
-        String empName = getEmployeeName(task.getEmployeeId());
-
-        return mapToResponse(updatedTask, empName, "Cập nhật trạng thái task thành công!");
+        return mapToResponse(updatedTask, resolveEmployeeName(updatedTask), "Cập nhật trạng thái task thành công!");
     }
 
     /**
@@ -146,7 +143,10 @@ public class TaskService {
         response.setId(task.getId());
         response.setTitle(task.getTitle());
         response.setDescription(task.getDescription());
-        response.setEmployeeId(task.getEmployeeId());
+
+        Long empId = (task.getEmployee() != null) ? task.getEmployee().getId() : task.getEmployeeId();
+        response.setEmployeeId(empId);
+
         response.setEmployeeName(employeeName);
         response.setCompleted(task.getCompleted());
         response.setAssignedDate(task.getAssignedDate());
@@ -154,4 +154,16 @@ public class TaskService {
         response.setMessage(message);
         return response;
     }
+    private String resolveEmployeeName(Task task) {
+        if (task.getEmployee() != null && task.getEmployee().getFullName() != null) {
+            return task.getEmployee().getFullName();
+        }
+        if (task.getEmployeeId() != null) {
+            return employeeRepository.findById(task.getEmployeeId())
+                    .map(Employee::getFullName)
+                    .orElse("N/A");
+        }
+        return "N/A";
+    }
 }
+

@@ -81,6 +81,19 @@
                         <TableColumn fx:id="colCompleted" prefWidth="90.0" text="Hoàn tất"/>
                     </columns>
                 </TableView>
+                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                    <Button fx:id="btnApproveTask" onAction="#handleApproveTask"
+                            text="✅ Xác nhận hoàn thành (Duyệt KPI)"
+                            style="-fx-background-color: linear-gradient(to right, #0d9488, #0284c7); -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 16; -fx-cursor: hand;"/>
+                    <Button fx:id="btnRejectTask" onAction="#handleReopenTask"
+                            text="↩ Mở lại / Chưa đạt"
+                            style="-fx-background-color: #f59e0b; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 14; -fx-cursor: hand;"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button onAction="#handleDeleteTask"
+                            text="🗑 Xóa công việc"
+                            style="-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 15; -fx-cursor: hand;"/>
+                </HBox>
+
             </VBox>
         </HBox>
     </VBox>

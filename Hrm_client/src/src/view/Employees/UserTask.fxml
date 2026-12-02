@@ -33,9 +33,9 @@
             <VBox spacing="4.0" HBox.hgrow="ALWAYS">
                 <Label text="✦ CÔNG VIỆC ĐƯỢC GIAO CỦA TÔI"
                        style="-fx-text-fill: #fde047; -fx-font-size: 11.5px; -fx-font-weight: bold;"/>
-                <Label text="Theo dõi deadline &amp; báo cáo hoàn thành nhiệm vụ"
+                <Label text="Theo dõi tiến độ, deadline &amp; kết quả nghiệm thu"
                        style="-fx-text-fill: #ffffff; -fx-font-size: 18px; -fx-font-weight: bold;" wrapText="true"/>
-                <Label text="Lọc công việc theo trạng thái hoặc tháng, xem mô tả chi tiết và đánh dấu hoàn thành khi xong việc."
+                <Label text="Lọc công việc theo trạng thái hoặc tháng, xem mô tả chi tiết và theo dõi trạng thái xác nhận hoàn thành từ Quản lý."
                        style="-fx-text-fill: #f0fdfa; -fx-font-size: 12.5px;" wrapText="true"/>
             </VBox>
         </HBox>
@@ -46,7 +46,7 @@
             <ComboBox fx:id="cboStatusFilter" prefWidth="140.0"/>
             <Button onAction="#loadMyTasks" styleClass="emp-btn-teal" text="Tải công việc"/>
             <Label text="Tháng (yyyy-MM):" style="-fx-font-weight: bold;"/>
-            <TextField fx:id="txtMonthFilter" prefWidth="125.0" promptText="2026-11" styleClass="emp-input"/>
+            <TextField fx:id="txtMonthFilter" prefWidth="125.0" promptText="2026-12" styleClass="emp-input"/>
             <Button onAction="#handleFilterByMonth" styleClass="emp-nav-btn" text="Lọc theo tháng"/>
         </HBox>
 
@@ -66,13 +66,17 @@
                         <TableColumn fx:id="colCompleted" prefWidth="95.0" text="Hoàn tất"/>
                     </columns>
                 </TableView>
-                <Button onAction="#handleCompleteSelectedTask" styleClass="emp-btn-purple"
-                        text="✓ Đánh dấu đã hoàn thành công việc đang chọn"/>
+
+                <HBox alignment="CENTER_LEFT" spacing="8.0"
+                      style="-fx-background-color: #f8fafc; -fx-background-radius: 8; -fx-padding: 10 12; -fx-border-color: #cbd5e1; -fx-border-radius: 8;">
+                    <Label text="🔒 Trạng thái hoàn thành công việc do Admin / Quản lý trực tiếp kiểm tra và xác nhận để tính điểm KPI."
+                           style="-fx-text-fill: #475569; -fx-font-size: 12.5px; -fx-font-weight: bold;" wrapText="true"/>
+                </HBox>
             </VBox>
 
             <VBox spacing="8.0" prefWidth="340.0" styleClass="emp-card-purple">
                 <Label text="Chi tiết công việc" styleClass="emp-card-title" style="-fx-text-fill: #7e22ce;"/>
-                <TextArea fx:id="txtTaskDetail" editable="false" prefHeight="290.0" wrapText="true"
+                <TextArea fx:id="txtTaskDetail" editable="false" prefHeight="330.0" wrapText="true"
                           styleClass="emp-input" promptText="Chọn một công việc trong bảng để xem chi tiết..."/>
             </VBox>
         </HBox>

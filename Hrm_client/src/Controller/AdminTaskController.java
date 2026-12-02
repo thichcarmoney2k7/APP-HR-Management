@@ -143,17 +143,6 @@ public class AdminTaskController {
         }).start();
     }
 
-    // 3. Manager xác nhận ĐÃ HOÀN THÀNH task đang chọn
-    @FXML
-    public void handleMarkCompleted() {
-        changeSelectedTaskStatus(true);
-    }
-
-    // 4. Manager đánh dấu CHƯA HOÀN THÀNH (yêu cầu làm lại)
-    @FXML
-    public void handleMarkIncomplete() {
-        changeSelectedTaskStatus(false);
-    }
 
     private void changeSelectedTaskStatus(boolean completed) {
         TaskResponse selected = (tblTasks != null) ? tblTasks.getSelectionModel().getSelectedItem() : null;
@@ -197,10 +186,48 @@ public class AdminTaskController {
         }).start();
     }
 
+    @FXML
+    public void handleApproveTask() {
+        TaskResponse selected = tblTasks.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showMessage("Vui lòng chọn một công việc trong bảng để xác nhận hoàn thành!", true);
+            return;
+        }
+        updateTaskCompletionByAdmin(selected.getId(), true);
+    }
+
+    @FXML
+    public void handleReopenTask() {
+        TaskResponse selected = tblTasks.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showMessage("Vui lòng chọn công việc cần mở lại!", true);
+            return;
+        }
+        updateTaskCompletionByAdmin(selected.getId(), false);
+    }
+
+    private void updateTaskCompletionByAdmin(Long taskId, boolean completed) {
+        new Thread(() -> {
+            try {
+                // Gọi API cập nhật trạng thái hoàn thành task (ví dụ PUT /api/tasks/{id}/complete?completed=...)
+                taskService.updateTaskStatus(taskId, completed);
+                Platform.runLater(() -> {
+                    showMessage(completed
+                            ? "✅ Đã xác nhận hoàn thành công việc! Dữ liệu sẽ được tính vào KPI."
+                            : "↩ Đã chuyển công việc về trạng thái chưa hoàn thành.", false);
+                    loadAllTasks(); // Tải lại bảng danh sách công việc
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showMessage("Lỗi cập nhật trạng thái: " + e.getMessage(), true));
+            }
+        }).start();
+    }
+
     private void showMessage(String msg, boolean isError) {
         if (lblStatusMessage != null) {
             lblStatusMessage.setText(msg);
             lblStatusMessage.setStyle(isError ? "-fx-text-fill: #e74c3c;" : "-fx-text-fill: #27ae60;");
         }
     }
+
 }
