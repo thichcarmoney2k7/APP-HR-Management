@@ -208,40 +208,6 @@ public class UserInterviewController {
         }).start();
     }
 
-    // Bước 1.5: Ứng viên tự đặt lịch phỏng vấn
-    @FXML
-    public void handleBookSchedule() {
-        if (currentCandidateId == null) {
-            showMessage("Chưa xác định được mã hồ sơ ứng viên!", true);
-            return;
-        }
-        if (dpInterviewDate == null || dpInterviewDate.getValue() == null
-                || cboInterviewTime == null || cboInterviewTime.getValue() == null) {
-            showMessage("Vui lòng chọn đầy đủ Ngày và Giờ phỏng vấn!", true);
-            return;
-        }
-
-        String isoTime = dpInterviewDate.getValue() + "T" + cboInterviewTime.getValue();
-        if (btnBookSchedule != null) btnBookSchedule.setDisable(true);
-        showMessage("Đang lưu lịch hẹn phỏng vấn...", false);
-
-        new Thread(() -> {
-            try {
-                CVExtractResponse res = candidateService.scheduleInterview(currentCandidateId, isoTime);
-                Platform.runLater(() -> {
-                    if (btnBookSchedule != null) btnBookSchedule.setDisable(false);
-                    showMessage(res.getMessage(), false);
-                    loadExistingCandidateProfile();
-                });
-            } catch (Exception e) {
-                Platform.runLater(() -> {
-                    if (btnBookSchedule != null) btnBookSchedule.setDisable(false);
-                    showMessage(e.getMessage(), true);
-                });
-            }
-        }).start();
-    }
-
     // Bước 2: Lấy/Sinh bộ 5 câu hỏi phỏng vấn AI, bật camera giám sát, đếm ngược 45p & chống chuyển tab
     @FXML
     public void handleStartInterview() {
@@ -272,6 +238,16 @@ public class UserInterviewController {
                     if (res != null && res.getGeneratedQuestions() != null) {
                         if (txtInterviewQuestions != null) {
                             txtInterviewQuestions.setText(res.getGeneratedQuestions());
+                        }
+                        if (btnSubmitInterview != null) {
+                            btnSubmitInterview.setDisable(false);
+                        }
+                        if (txtInterviewQuestions != null) {
+                            txtInterviewQuestions.setText(res.getGeneratedQuestions());
+                        }
+                        if (txtCandidateAnswers != null) {
+                            txtCandidateAnswers.setEditable(true);
+                            txtCandidateAnswers.requestFocus(); // Đưa con trỏ chuột vào sẵn ô trả lời để gõ ngay
                         }
                         if (btnSubmitInterview != null) {
                             btnSubmitInterview.setDisable(false);
@@ -390,12 +366,6 @@ public class UserInterviewController {
                         if (lblCountdownTimer != null && !isInterviewInProgress) {
                             lblCountdownTimer.setText(String.format("⏱ Thời gian còn lại: %02d:00", currentDurationMinutes));
                         }
-                        if (txtCandidateAnswers != null) {
-                            txtCandidateAnswers.setEditable(true);
-                        }
-                        if (btnSubmitInterview != null) {
-                            btnSubmitInterview.setDisable(false);
-                        }
 
                         String status = existing.getStatus() != null ? existing.getStatus() : "PENDING";
                         boolean isHired = "HIRED".equalsIgnoreCase(status);
@@ -433,49 +403,51 @@ public class UserInterviewController {
                             }
                         }
 
-                        if (btnBookSchedule != null) {
-                            btnBookSchedule.setDisable(!isApproved || isInterviewInProgress);
-                        }
-
-                        // Kiểm tra lịch hẹn phỏng vấn để khóa/mở nút Bắt đầu
+                        // Parse thời gian hẹn phỏng vấn (nếu có)
                         String scheduledStr = existing.getScheduledInterviewTime();
-                        boolean canStartNow = false;
-                        if (scheduledStr != null && !scheduledStr.isBlank()) {
-                            if (lblScheduledInfo != null) {
-                                lblScheduledInfo.setText("Lịch hẹn của bạn: " + scheduledStr);
-                                lblScheduledInfo.setStyle("-fx-font-weight: bold; -fx-text-fill: #0369a1; -fx-font-size: 12.5px;");
-                            }
+                        boolean hasSchedule = (scheduledStr != null && !scheduledStr.isBlank());
+                        if (hasSchedule) {
                             try {
-                                LocalDateTime scheduled = LocalDateTime.parse(
+                                this.scheduledInterviewDateTime = LocalDateTime.parse(
                                         scheduledStr.replace("T", " "),
                                         DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
                                 );
-                                if (!LocalDateTime.now().isBefore(scheduled)) {
-                                    canStartNow = true;
-                                } else if (lblScheduledInfo != null) {
-                                    lblScheduledInfo.setText("Lịch hẹn: " + scheduledStr + " (Chưa tới giờ — nút Bắt đầu đang khóa)");
+                                if (dpInterviewDate != null) {
+                                    dpInterviewDate.setValue(this.scheduledInterviewDateTime.toLocalDate());
+                                }
+                                if (cboInterviewTime != null) {
+                                    cboInterviewTime.setValue(this.scheduledInterviewDateTime.format(DateTimeFormatter.ofPattern("HH:mm")));
                                 }
                             } catch (Exception ignored) {
-                                canStartNow = true;
+                                this.scheduledInterviewDateTime = null;
+                                hasSchedule = false;
                             }
-                        } else if (lblScheduledInfo != null) {
-                            lblScheduledInfo.setText(isApproved
-                                    ? "Vui lòng chọn ngày/giờ và bấm 'Xác nhận đặt lịch' để mở khóa phỏng vấn."
-                                    : "Chưa đủ điều kiện đặt lịch (Cần CV đạt APPROVED).");
+                        } else {
+                            this.scheduledInterviewDateTime = null;
+                            if (lblScheduledInfo != null) {
+                                lblScheduledInfo.setText(isApproved
+                                        ? "Vui lòng chọn ngày/giờ và bấm 'Xác nhận đặt lịch' để mở khóa phỏng vấn."
+                                        : "Chưa đủ điều kiện đặt lịch (Cần CV đạt APPROVED).");
+                                lblScheduledInfo.setStyle("-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12.5px;");
+                            }
                         }
 
-                        if (btnStartInterview != null) {
-                            btnStartInterview.setDisable(!(isApproved && canStartNow) || isInterviewInProgress);
+                        // Khóa cụm đặt lịch nếu chưa APPROVED, đã chốt lịch rồi, hoặc đang thi
+                        boolean lockScheduleControls = !isApproved || hasSchedule || isInterviewInProgress;
+                        if (dpInterviewDate != null) dpInterviewDate.setDisable(lockScheduleControls);
+                        if (cboInterviewTime != null) cboInterviewTime.setDisable(lockScheduleControls);
+                        if (btnBookSchedule != null) {
+                            btnBookSchedule.setDisable(lockScheduleControls);
+                            btnBookSchedule.setText(hasSchedule ? "✓ Đã chốt lịch" : "✓ Xác nhận đặt lịch");
                         }
 
                         if (existing.getInterviewQuestions() != null && !existing.getInterviewQuestions().isBlank()) {
                             if (txtInterviewQuestions != null) {
                                 txtInterviewQuestions.setText(existing.getInterviewQuestions());
                             }
-                            if (btnSubmitInterview != null && isApproved && canStartNow) {
-                                btnSubmitInterview.setDisable(false);
-                            }
                         }
+
+                        // Đồng bộ trạng thái khóa/mở của nút Bắt đầu, nút Nộp bài và ô trả lời
                         updateInterviewLockState(isApproved);
 
                         showMessage("Đã cập nhật dữ liệu mới nhất!", false);
@@ -693,5 +665,48 @@ public class UserInterviewController {
             scheduleWaitTimer.setCycleCount(Animation.INDEFINITE);
             scheduleWaitTimer.play();
         }
+    }
+    @FXML
+    public void handleBookSchedule() {
+        if (currentCandidateId == null) {
+            showMessage("Chưa xác định được mã hồ sơ ứng viên!", true);
+            return;
+        }
+        if (dpInterviewDate == null || dpInterviewDate.getValue() == null
+                || cboInterviewTime == null || cboInterviewTime.getValue() == null) {
+            showMessage("Vui lòng chọn đầy đủ Ngày và Giờ phỏng vấn!", true);
+            return;
+        }
+
+        String isoTime = dpInterviewDate.getValue() + "T" + cboInterviewTime.getValue();
+        if (btnBookSchedule != null) btnBookSchedule.setDisable(true);
+        if (dpInterviewDate != null) dpInterviewDate.setDisable(true);
+        if (cboInterviewTime != null) cboInterviewTime.setDisable(true);
+        showMessage("Đang lưu lịch hẹn phỏng vấn...", false);
+
+        new Thread(() -> {
+            try {
+                CVExtractResponse res = candidateService.scheduleInterview(currentCandidateId, isoTime);
+                Platform.runLater(() -> {
+                    // Khóa vĩnh viễn cụm đặt lịch sau khi chốt thành công
+                    if (dpInterviewDate != null) dpInterviewDate.setDisable(true);
+                    if (cboInterviewTime != null) cboInterviewTime.setDisable(true);
+                    if (btnBookSchedule != null) {
+                        btnBookSchedule.setDisable(true);
+                        btnBookSchedule.setText("✓ Đã chốt lịch");
+                    }
+                    showMessage(res.getMessage(), false);
+                    loadExistingCandidateProfile();
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    // Nếu đặt lịch lỗi (ví dụ chọn giờ quá khứ) thì mở lại để ứng viên chọn lại
+                    if (dpInterviewDate != null) dpInterviewDate.setDisable(false);
+                    if (cboInterviewTime != null) cboInterviewTime.setDisable(false);
+                    if (btnBookSchedule != null) btnBookSchedule.setDisable(false);
+                    showMessage(e.getMessage(), true);
+                });
+            }
+        }).start();
     }
 }

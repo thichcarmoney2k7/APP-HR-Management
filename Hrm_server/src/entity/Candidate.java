@@ -43,9 +43,12 @@ public class Candidate {
     @Column(name = "scheduled_interview_time")
     private java.time.LocalDateTime scheduledInterviewTime;
 
-    @Column(name = "interview_duration_minutes")
-    private Integer interviewDurationMinutes = 15;
 
+    @Column(name = "interview_duration_minutes")
+    private Integer interviewDurationMinutes = 45;
+
+    @Lob
+    @Column(name = "interview_questions", columnDefinition = "LONGTEXT")
     private String interviewQuestions;
 
     public Candidate() {
@@ -154,6 +157,19 @@ public class Candidate {
         this.interviewQuestions = interviewQuestions;
     }
 
-    public void setScheduledInterviewTime(LocalDateTime scheduled) {
+    public java.time.LocalDateTime getScheduledInterviewTime() {
+        return scheduledInterviewTime;
+    }
+
+    public void setScheduledInterviewTime(java.time.LocalDateTime scheduledInterviewTime) {
+        this.scheduledInterviewTime = scheduledInterviewTime;
+    }
+
+    public Integer getInterviewDurationMinutes() {
+        return interviewDurationMinutes;
+    }
+
+    public void setInterviewDurationMinutes(Integer interviewDurationMinutes) {
+        this.interviewDurationMinutes = interviewDurationMinutes;
     }
 }

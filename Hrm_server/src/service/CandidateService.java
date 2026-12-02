@@ -212,23 +212,37 @@ public class CandidateService {
         response.setStatus(candidate.getStatus() != null ? candidate.getStatus().name() : null);
         response.setInterviewQuestions(candidate.getInterviewQuestions());
         response.setMessage(message);
+        if (candidate.getScheduledInterviewTime() != null) {
+            response.setScheduledInterviewTime(
+                    candidate.getScheduledInterviewTime().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+            );
+        }
+        response.setInterviewDurationMinutes(
+                candidate.getInterviewDurationMinutes() != null ? candidate.getInterviewDurationMinutes() : 45
+        );
+
         return response;
     }
 
+    // 1. Hàm đặt lịch chỉ làm nhiệm vụ lưu giờ hẹn và gọi mapToResponse
     public CVExtractResponse scheduleInterview(Long id, String dateTimeStr) {
         Candidate candidate = candidateRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy ứng viên!"));
         if (candidate.getStatus() != CandidateStatus.APPROVED) {
             throw new RuntimeException("Chỉ ứng viên đạt vòng CV (APPROVED) mới được đặt lịch phỏng vấn!");
         }
-        java.time.LocalDateTime scheduled = java.time.LocalDateTime.parse(dateTimeStr); // ISO: yyyy-MM-ddTHH:mm
+        java.time.LocalDateTime scheduled = java.time.LocalDateTime.parse(dateTimeStr);
         if (scheduled.isBefore(java.time.LocalDateTime.now())) {
             throw new RuntimeException("Thời gian phỏng vấn phải ở trong tương lai!");
         }
         candidate.setScheduledInterviewTime(scheduled);
+        if (candidate.getInterviewDurationMinutes() == null) {
+            candidate.setInterviewDurationMinutes(45);
+        }
         candidateRepository.save(candidate);
         return mapToResponse(candidate, "Đặt lịch phỏng vấn thành công vào lúc " + dateTimeStr.replace("T", " "));
     }
+
 
 
 }

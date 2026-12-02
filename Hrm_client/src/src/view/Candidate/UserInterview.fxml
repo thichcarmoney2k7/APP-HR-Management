@@ -47,10 +47,12 @@
 
         <!-- Thanh Đặt lịch phỏng vấn -->
         <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="card-cyan">
-            <Label text="📅 Đặt lịch phỏng vấn:" style="-fx-font-weight: bold; -fx-text-fill: #0369a1; -fx-font-size: 13.5px;"/>
-            <DatePicker fx:id="dpInterviewDate" promptText="Chọn ngày phỏng vấn" prefWidth="165.0"/>
-            <ComboBox fx:id="cboInterviewTime" promptText="Chọn giờ" prefWidth="115.0"/>
-            <Button fx:id="btnBookSchedule" onAction="#handleBookSchedule" text="✓ Xác nhận đặt lịch" styleClass="btn-cyan-blue"/>
+            <Label text="📅 Đặt lịch phỏng vấn:" minWidth="-Infinity"
+                   style="-fx-font-weight: bold; -fx-text-fill: #0369a1; -fx-font-size: 13.5px;"/>
+            <DatePicker fx:id="dpInterviewDate" promptText="Chọn ngày phỏng vấn" prefWidth="150.0" minWidth="150.0"/>
+            <ComboBox fx:id="cboInterviewTime" promptText="Chọn giờ" prefWidth="105.0" minWidth="105.0"/>
+            <Button fx:id="btnBookSchedule" onAction="#handleBookSchedule" minWidth="-Infinity"
+                    text="✓ Xác nhận đặt lịch" styleClass="btn-cyan-blue"/>
             <Label fx:id="lblScheduledInfo" text="Chưa đặt lịch hẹn" HBox.hgrow="ALWAYS"
                    style="-fx-font-weight: bold; -fx-text-fill: #475569; -fx-font-size: 12.5px;" wrapText="true"/>
         </HBox>
@@ -94,10 +96,10 @@
                           styleClass="cand-input" promptText="Câu hỏi phỏng vấn sẽ xuất hiện tại đây sau khi bấm 'Bắt đầu phỏng vấn AI'..."/>
 
                 <Label text="✍️ Câu trả lời của bạn:" style="-fx-font-weight: bold;"/>
-                <TextArea fx:id="txtCandidateAnswers" prefHeight="195.0" wrapText="true"
+                <TextArea fx:id="txtCandidateAnswers" editable="false" prefHeight="195.0" wrapText="true"
                           styleClass="cand-input" promptText="Nhập câu trả lời chi tiết cho từng câu hỏi tại đây..."/>
 
-                <Button fx:id="btnSubmitInterview" maxWidth="Infinity" onAction="#handleSubmitInterview"
+                <Button fx:id="btnSubmitInterview" disable="true" maxWidth="Infinity" onAction="#handleSubmitInterview"
                         styleClass="btn-emerald-teal" text="✓ Nộp bài phỏng vấn cho AI chấm"/>
             </VBox>
         </HBox>
