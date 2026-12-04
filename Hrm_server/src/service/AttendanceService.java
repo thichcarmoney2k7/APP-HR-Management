@@ -38,11 +38,8 @@ public class AttendanceService {
     }
 
     /**
-     * 1. Xử lý Check-in bằng Khuôn mặt (Face ID)
+     * 1. Xử lý Check-in bằng Khuôn mặt (Face ID + Anti-Spoofing)
      */
-    // Nhớ thêm dòng import này ở đầu file AttendanceService.java:
-// import enums.AttendanceStatus;
-
     public AttendanceResponse checkIn(FaceCheckinRequest request) {
         Optional<Employee> employeeOpt = employeeRepository.findById(request.getEmployeeId());
         if (employeeOpt.isEmpty()) {
@@ -55,10 +52,11 @@ public class AttendanceService {
             return buildErrorResponse("Nhân viên chưa đăng ký dữ liệu khuôn mặt! Vui lòng đăng ký Face ID trước.");
         }
 
-        // 2. Xác thực khuôn mặt qua FaceRecognitionService
-        boolean isFaceValid = faceRecognitionService.verifyFace(employee.getFaceId(), request.getFaceData());
-        if (!isFaceValid) {
-            return buildErrorResponse("Xác thực khuôn mặt không hợp lệ!");
+        // 2. Xác thực khuôn mặt & chống gian lận qua FaceRecognitionService
+        FaceRecognitionService.FaceVerifyResult verifyResult =
+                faceRecognitionService.verifyCheckIn(employee.getFaceId(), request.getFaceData());
+        if (!verifyResult.valid()) {
+            return buildErrorResponse("Check-in bị từ chối: " + verifyResult.reason());
         }
 
         LocalDate today = LocalDate.now();
@@ -97,19 +95,49 @@ public class AttendanceService {
     }
 
     /**
-     * 2. Xử lý Check-out kết thúc ca làm việc
+     * 2A. Xử lý Check-out có xác thực đúng khuôn mặt nhân viên (Khuyên dùng)
+     */
+    public AttendanceResponse checkOutWithFace(FaceCheckinRequest request) {
+        if (request == null || request.getEmployeeId() == null) {
+            return buildErrorResponse("Thiếu thông tin nhân viên để check-out!");
+        }
+
+        Optional<Employee> employeeOpt = employeeRepository.findById(request.getEmployeeId());
+        if (employeeOpt.isEmpty()) {
+            return buildErrorResponse("Không tìm thấy thông tin nhân viên!");
+        }
+        Employee employee = employeeOpt.get();
+
+        if (employee.getFaceId() == null || employee.getFaceId().isBlank()) {
+            return buildErrorResponse("Nhân viên chưa đăng ký Face ID nên không thể xác thực check-out!");
+        }
+
+        // Bắt buộc quét đúng khuôn mặt đã đăng ký (và chống ảnh giả) khi check-out
+        FaceRecognitionService.FaceVerifyResult verifyResult =
+                faceRecognitionService.verifyCheckOut(employee.getFaceId(), request.getFaceData());
+        if (!verifyResult.valid()) {
+            return buildErrorResponse("Check-out bị từ chối: " + verifyResult.reason());
+        }
+
+        return processCheckOutLogic(employee);
+    }
+
+    /**
+     * 2B. Giữ lại hàm checkOut(Long employeeId) cũ để tương thích ngược nếu Controller cũ vẫn gọi
      */
     public AttendanceResponse checkOut(Long employeeId) {
         Optional<Employee> employeeOpt = employeeRepository.findById(employeeId);
         if (employeeOpt.isEmpty()) {
             return buildErrorResponse("Không tìm thấy thông tin nhân viên!");
         }
-        Employee employee = employeeOpt.get();
+        return processCheckOutLogic(employeeOpt.get());
+    }
 
+    private AttendanceResponse processCheckOutLogic(Employee employee) {
         LocalDate today = LocalDate.now();
         LocalTime now = LocalTime.now();
 
-        Optional<Attendance> attendanceOpt = attendanceRepository.findByEmployeeIdAndWorkDate(employeeId, today);
+        Optional<Attendance> attendanceOpt = attendanceRepository.findByEmployeeIdAndWorkDate(employee.getId(), today);
         if (attendanceOpt.isEmpty() || attendanceOpt.get().getCheckIn() == null) {
             return buildErrorResponse("Bạn chưa check-in ngày hôm nay nên không thể check-out!");
         }
@@ -136,7 +164,7 @@ public class AttendanceService {
         attendance.setWorkHours(workHours);
 
         Attendance saved = attendanceRepository.save(attendance);
-        return mapToResponse(saved, employee.getFullName(), "Check-out thành công!");
+        return mapToResponse(saved, employee.getFullName(), "Check-out xác thực khuôn mặt thành công!");
     }
 
     /**
@@ -221,4 +249,3 @@ public class AttendanceService {
         return response;
     }
 }
-

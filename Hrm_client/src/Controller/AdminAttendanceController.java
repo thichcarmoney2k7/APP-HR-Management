@@ -18,6 +18,8 @@ import java.util.List;
 
 public class AdminAttendanceController {
 
+    @FXML private Label lblFaceStatus;
+
     // --- Chọn nhân viên & Camera quét mặt ---
     @FXML private ComboBox<EmployeeResponse> cboEmployee;
     @FXML private ImageView imgWebcam;
@@ -135,7 +137,9 @@ public class AdminAttendanceController {
             try {
                 employeeService.registerFaceId(emp.getId(), faceData);
                 Platform.runLater(() -> {
-                    setButtonsDisabled(false);
+                    emp.setFaceLocked(true); // Đánh dấu đã khóa trên object hiện tại
+                    updateFaceButtonState(emp);
+                    loadSelectedEmployeeTodayStatus(emp.getId()); // Đồng bộ lại nút Check-in/Check-out
                     showMessage("Đăng ký khuôn mặt thành công cho " + emp.getFullName() + "!", false);
                 });
             } catch (Exception e) {
@@ -192,12 +196,15 @@ public class AdminAttendanceController {
             return;
         }
 
+        String faceData = captureFaceDataFromWebcam();
+        if (faceData == null || faceData.isBlank()) return;
+
         setButtonsDisabled(true);
-        showMessage("Đang xử lý check-out cho " + emp.getFullName() + "...", false);
+        showMessage("Đang xác thực khuôn mặt và check-out cho " + emp.getFullName() + "...", false);
 
         new Thread(() -> {
             try {
-                AttendanceResponse res = attendanceService.checkOut(emp.getId());
+                AttendanceResponse res = attendanceService.checkOut(emp.getId(), faceData);
                 Platform.runLater(() -> {
                     setButtonsDisabled(false);
                     if (res != null && res.getCheckOutTime() != null) {
@@ -287,9 +294,17 @@ public class AdminAttendanceController {
     }
 
     private void setButtonsDisabled(boolean disabled) {
-        if (btnRegisterFace != null) btnRegisterFace.setDisable(disabled);
-        if (btnCheckIn != null) btnCheckIn.setDisable(disabled);
-        if (btnCheckOut != null) btnCheckOut.setDisable(disabled);
+        if (disabled) {
+            if (btnRegisterFace != null) btnRegisterFace.setDisable(true);
+            if (btnCheckIn != null) btnCheckIn.setDisable(true);
+            if (btnCheckOut != null) btnCheckOut.setDisable(true);
+        } else {
+            EmployeeResponse emp = (cboEmployee != null) ? cboEmployee.getValue() : null;
+            updateFaceButtonState(emp);
+            if (emp != null) {
+                loadSelectedEmployeeTodayStatus(emp.getId());
+            }
+        }
     }
 
     private void showMessage(String msg, boolean isError) {
@@ -299,10 +314,57 @@ public class AdminAttendanceController {
         }
     }
     private void updateFaceButtonState(EmployeeResponse emp) {
-        if (emp == null || btnRegisterFace == null) return;
+        if (btnRegisterFace == null) return;
+        if (emp == null) {
+            btnRegisterFace.setDisable(true);
+            btnRegisterFace.setText("🪪 Đăng ký Face ID");
+            if (lblFaceStatus != null) lblFaceStatus.setText("Face ID: --");
+            return;
+        }
 
-        boolean isLocked = Boolean.TRUE.equals(emp.getFaceLocked());
-        btnRegisterFace.setDisable(isLocked);
-        btnRegisterFace.setText(isLocked ? "🔒 Đã khóa Face ID" : "📷 Đăng ký Face ID");
+        boolean isRegistered = Boolean.TRUE.equals(emp.getFaceLocked());
+        btnRegisterFace.setDisable(isRegistered);
+        btnRegisterFace.setText(isRegistered ? "🔒 Đã đăng ký Face ID" : "🪪 Đăng ký Face ID");
+
+        if (lblFaceStatus != null) {
+            if (isRegistered) {
+                lblFaceStatus.setText("Face ID: ✅ Đã đăng ký khuôn mặt");
+                lblFaceStatus.setStyle("-fx-text-fill: #16a34a; -fx-font-weight: bold;");
+            } else {
+                lblFaceStatus.setText("Face ID: ❌ Chưa đăng ký (Cần đăng ký trước)");
+                lblFaceStatus.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold;");
+            }
+        }
+    }
+
+    @FXML
+    public void loadAllAttendanceHistory() {
+        EmployeeResponse emp = (cboEmployee != null) ? cboEmployee.getValue() : null;
+        if (emp == null) {
+            showMessage("Vui lòng chọn một nhân viên ở khung trên để xem toàn bộ lịch sử chấm công!", true);
+            return;
+        }
+
+        new Thread(() -> {
+            try {
+                // Gọi đúng hàm số 5 trong AttendanceClientService
+                List<AttendanceResponse> history = attendanceService.getEmployeeAttendanceHistory(emp.getId());
+
+                // Sắp xếp ngày làm việc mới nhất lên đầu bảng
+                history.sort((a, b) -> {
+                    if (a.getWorkDate() == null || b.getWorkDate() == null) return 0;
+                    return b.getWorkDate().compareTo(a.getWorkDate());
+                });
+
+                Platform.runLater(() -> {
+                    if (tblAttendance != null) {
+                        tblAttendance.setItems(FXCollections.observableArrayList(history));
+                    }
+                    showMessage("Đã tải toàn bộ " + history.size() + " ngày lịch sử chấm công của " + emp.getFullName() + ".", false);
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> showMessage("Lỗi tải lịch sử chấm công: " + e.getMessage(), true));
+            }
+        }).start();
     }
 }

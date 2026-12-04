@@ -48,6 +48,15 @@ public class AttendanceController {
             @RequestParam(required = false) Long employeeId,
             @RequestBody(required = false) FaceCheckinRequest request) {
         try {
+            // Ưu tiên xác thực khuôn mặt khi check-out
+            if (request != null && request.getFaceData() != null && !request.getFaceData().isBlank()) {
+                if (request.getEmployeeId() == null && employeeId != null) {
+                    request.setEmployeeId(employeeId);
+                }
+                AttendanceResponse response = attendanceService.checkOutWithFace(request);
+                return ResponseEntity.ok(response);
+            }
+
             Long targetEmpId = (employeeId != null)
                     ? employeeId
                     : (request != null ? request.getEmployeeId() : null);

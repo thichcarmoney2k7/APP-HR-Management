@@ -88,7 +88,12 @@
                     <Button fx:id="btnRejectTask" onAction="#handleReopenTask"
                             text="↩ Mở lại / Chưa đạt"
                             style="-fx-background-color: #f59e0b; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 14; -fx-cursor: hand;"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button onAction="#handleDeleteTask"
+                            text="🗑 Xóa công việc"
+                            style="-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 9 15; -fx-cursor: hand;"/>
                 </HBox>
+
             </VBox>
         </HBox>
     </VBox>

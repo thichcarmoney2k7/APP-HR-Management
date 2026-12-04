@@ -231,6 +231,7 @@ public class UserInterviewController {
             }
         }
 
+
         new Thread(() -> {
             try {
                 InterviewResponse res = interviewService.getOrCreateInterviewQuestions(currentCandidateId);
@@ -372,14 +373,26 @@ public class UserInterviewController {
                         boolean isApproved = "APPROVED".equalsIgnoreCase(status);
 
                         if (existing.getAiScore() != null) {
+                            String feedback = existing.getAiFeedback() != null ? existing.getAiFeedback() : "";
+                            boolean hasInterviewResult = feedback.contains("--- KẾT QUẢ PHỎNG VẤN AI ---");
+
+                            // Bóc tách điểm CV từ phần đầu aiFeedback (nếu đã phỏng vấn), còn chưa phỏng vấn thì chính là existing.getAiScore()
+                            Double cvScore = hasInterviewResult ? extractCvScoreFromFeedback(feedback) : existing.getAiScore();
+                            if (cvScore == null) cvScore = existing.getAiScore();
+
+                            // Chỉ có điểm phỏng vấn khi đã có mục "--- KẾT QUẢ PHỎNG VẤN AI ---"
+                            Double interviewScore = hasInterviewResult ? existing.getAiScore() : null;
+
                             if (lblAiScore != null) {
-                                lblAiScore.setText("Điểm hiện tại: " + existing.getAiScore() + " / 100");
+                                lblAiScore.setText(hasInterviewResult
+                                        ? "Điểm Phỏng vấn: " + interviewScore + " / 100"
+                                        : "Điểm CV: " + cvScore + " / 100");
                             }
                             if (lblCvScore != null) {
-                                lblCvScore.setText(existing.getAiScore() + " / 100");
+                                lblCvScore.setText(cvScore + " / 100");
                             }
                             if (lblInterviewScore != null) {
-                                lblInterviewScore.setText(existing.getAiScore() + " / 100");
+                                lblInterviewScore.setText(interviewScore != null ? (interviewScore + " / 100") : "Chưa phỏng vấn");
                             }
                             if (lblCandidateStatus != null) {
                                 lblCandidateStatus.setText("Trạng thái: " + status);
@@ -708,5 +721,20 @@ public class UserInterviewController {
                 });
             }
         }).start();
+    }
+    private Double extractCvScoreFromFeedback(String feedback) {
+        try {
+            if (feedback != null && feedback.contains("ĐIỂM:")) {
+                // Lấy phần đánh giá CV trước dòng "--- KẾT QUẢ PHỎNG VẤN AI ---"
+                String cvPart = feedback.split("--- KẾT QUẢ PHỎNG VẤN AI ---")[0];
+                String scoreLine = cvPart.split("ĐIỂM:")[1].split("\n")[0].trim();
+                String cleaned = scoreLine.replaceAll("[^0-9.]", "");
+                if (!cleaned.isEmpty()) {
+                    return Double.parseDouble(cleaned);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 }

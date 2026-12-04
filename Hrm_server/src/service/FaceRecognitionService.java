@@ -16,6 +16,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
+import java.util.List;
 
 @Service
 public class FaceRecognitionService {
@@ -26,56 +27,97 @@ public class FaceRecognitionService {
     @Value("${gemini.model:gemini-3.1-flash-lite}")
     private String model;
 
-    // Cạnh dài tối đa của ảnh gửi lên Gemini (px). Nhỏ hơn = nhanh hơn.
     private static final int MAX_IMAGE_SIDE = 512;
-
-    // [SỬA 3] RestTemplate có timeout, không bị treo vô hạn
     private final RestTemplate restTemplate = createRestTemplate();
+
+    public record FaceVerifyResult(boolean valid, String reason) {}
 
     private static RestTemplate createRestTemplate() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);   // tối đa 5 giây để kết nối
-        factory.setReadTimeout(30000);     // tối đa 30 giây chờ kết quả
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(30000);
         return new RestTemplate(factory);
     }
 
     /**
-     * Đối chiếu ảnh khuôn mặt mẫu (lúc đăng ký) và ảnh chụp lúc Check-in qua Gemini AI.
-     * Trả về true nếu Gemini xác nhận là cùng một người.
+     * 1. REGISTER: Kiểm tra ảnh đăng ký khuôn mặt mẫu có phải người thật hợp lệ không
      */
-    public boolean verifyFace(String registeredFaceBase64, String capturedFaceBase64) {
-        if (registeredFaceBase64 == null || registeredFaceBase64.isBlank()
-                || capturedFaceBase64 == null || capturedFaceBase64.isBlank()) {
-            return false;
+    public FaceVerifyResult validateRegistrationFace(String registerFaceBase64) {
+        if (registerFaceBase64 == null || registerFaceBase64.isBlank()) {
+            return new FaceVerifyResult(false, "Không nhận được dữ liệu ảnh từ webcam!");
         }
 
+        String prompt = """
+                Bạn là hệ thống kiểm duyệt ảnh đăng ký Face ID chấm công. Hãy kiểm tra nghiêm ngặt ảnh chụp từ webcam này:
+                1. Phải có DUY NHẤT 1 khuôn mặt người thật đang ngồi/đứng trực tiếp trước camera.
+                2. Khuôn mặt phải rõ nét, đủ sáng, nhìn thẳng, KHÔNG đeo khẩu trang hay kính râm che mặt.
+                3. CẤU TRÚC CƠ THỂ: Khuôn mặt phải nối liền tự nhiên với phần cổ và vai của người thật trong khung hình (loại bỏ ảnh cắt ghép, mặt nạ hoặc ảnh thẻ).
+                4. CHỐNG GIAN LẬN (LIVENESS): Tuyệt đối từ chối nếu phát hiện chụp lại qua màn hình điện thoại, máy tính bảng, laptop, ảnh in trên giấy, có viền thiết bị, ánh chói màn hình hoặc moiré pixel.
+
+                Trả lời đúng 2 dòng theo định dạng sau, không giải thích dài dòng:
+                VALID: YES hoặc NO
+                REASON: [Nếu NO, ghi rõ lý do bằng tiếng Việt ngắn gọn dưới 15 từ; nếu YES ghi Hợp lệ]
+                """;
+
+        return callGeminiFaceCheck(prompt, List.of(registerFaceBase64));
+    }
+
+    /**
+     * 2. CHECK-IN: Đối chiếu ảnh check-in với ảnh mẫu đã đăng ký + chống gian lận
+     */
+    public FaceVerifyResult verifyCheckIn(String registeredFaceBase64, String checkInFaceBase64) {
+        return verifyLiveAttendance(registeredFaceBase64, checkInFaceBase64, "Check-in vào ca");
+    }
+
+    /**
+     * 3. CHECK-OUT: Đối chiếu ảnh check-out với ảnh mẫu đã đăng ký + chống gian lận
+     */
+    public FaceVerifyResult verifyCheckOut(String registeredFaceBase64, String checkOutFaceBase64) {
+        return verifyLiveAttendance(registeredFaceBase64, checkOutFaceBase64, "Check-out ra về");
+    }
+
+    private FaceVerifyResult verifyLiveAttendance(String registeredFaceBase64, String liveFaceBase64, String actionLabel) {
+        if (registeredFaceBase64 == null || registeredFaceBase64.isBlank()) {
+            return new FaceVerifyResult(false, "Nhân viên chưa đăng ký Face ID mẫu!");
+        }
+        if (liveFaceBase64 == null || liveFaceBase64.isBlank()) {
+            return new FaceVerifyResult(false, "Không chụp được ảnh webcam lúc " + actionLabel + "!");
+        }
+
+        String prompt = String.format("""
+                Bạn là hệ thống bảo mật xác thực khuôn mặt %s.
+                - Ảnh 1: Ảnh khuôn mặt mẫu gốc đã đăng ký của nhân viên.
+                - Ảnh 2: Ảnh chụp trực tiếp từ webcam tại thời điểm %s.
+
+                Hãy kiểm tra nghiêm ngặt toàn bộ 4 tiêu chí sau:
+                1. CHỐNG GIAN LẬN ẢNH GIẢ (ANTI-SPOOFING): Ảnh 2 bắt buộc là người thật đang đứng/ngồi trực tiếp trước webcam. Từ chối ngay nếu Ảnh 2 là ảnh chụp từ màn hình điện thoại, iPad, laptop, ảnh giấy in ra, có viền màn hình, phản chiếu ánh sáng màn hình hoặc tay cầm điện thoại đưa vào camera.
+                2. LIỀN MẠCH CƠ THỂ: Trong Ảnh 2, đầu và khuôn mặt bắt buộc phải gắn liền tự nhiên với cổ và phần thân/vai bên dưới (không chấp nhận ảnh chân dung cắt rời hoặc vật thể che mất vùng cổ).
+                3. KHỚP DANH TÍNH: Cấu trúc xương mặt, mắt, mũi, miệng, chân mày của người trong Ảnh 2 phải là CÙNG MỘT NGƯỜI với Ảnh 1.
+                4. ĐỦ ĐIỀU KIỆN NHẬN DIỆN: Chỉ có 1 người trong khung hình, không che mặt.
+
+                Chỉ trả lời đúng 2 dòng theo định dạng sau:
+                VALID: YES hoặc NO
+                REASON: [Nếu NO, nêu rõ lý do tiếng Việt ngắn gọn dưới 15 từ, ví dụ: "Phát hiện dùng ảnh qua màn hình điện thoại" hoặc "Khuôn mặt không khớp với người đã đăng ký"; nếu YES ghi Xác thực thành công]
+                """, actionLabel, actionLabel);
+
+        return callGeminiFaceCheck(prompt, List.of(registeredFaceBase64, liveFaceBase64));
+    }
+
+    private FaceVerifyResult callGeminiFaceCheck(String prompt, List<String> base64Images) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("Chưa cấu hình gemini.api.key cho FaceRecognitionService!");
         }
 
         try {
-            // [SỬA 2] Thu nhỏ ảnh trước khi gửi
-            String cleanRegistered = resizeToBase64(stripBase64Prefix(registeredFaceBase64));
-            String cleanCaptured = resizeToBase64(stripBase64Prefix(capturedFaceBase64));
-
-            String prompt = """
-                    Bạn là hệ thống xác thực khuôn mặt chấm công.
-                    Ảnh thứ nhất là ảnh khuôn mặt mẫu đã đăng ký của nhân viên.
-                    Ảnh thứ hai là ảnh chụp trực tiếp từ webcam lúc nhân viên check-in.
-                    Hãy so sánh đặc điểm khuôn mặt của hai ảnh.
-                    Chỉ trả lời đúng một dòng theo định dạng sau, không giải thích thêm:
-                    MATCH: YES
-                    hoặc
-                    MATCH: NO
-                    """;
-
+            JsonArray parts = new JsonArray();
             JsonObject textPart = new JsonObject();
             textPart.addProperty("text", prompt);
-
-            JsonArray parts = new JsonArray();
             parts.add(textPart);
-            parts.add(buildInlineImagePart(cleanRegistered, "image/jpeg"));
-            parts.add(buildInlineImagePart(cleanCaptured, "image/jpeg"));
+
+            for (String img : base64Images) {
+                String cleanImg = resizeToBase64(stripBase64Prefix(img));
+                parts.add(buildInlineImagePart(cleanImg, "image/jpeg"));
+            }
 
             JsonObject content = new JsonObject();
             content.add("parts", parts);
@@ -83,8 +125,6 @@ public class FaceRecognitionService {
             JsonArray contents = new JsonArray();
             contents.add(content);
 
-            // [SỬA 1] Giảm "thinking" xuống mức thấp nhất để trả lời nhanh.
-            // Không đặt temperature vì Gemini 3.x khuyến nghị dùng mặc định.
             JsonObject thinkingConfig = new JsonObject();
             thinkingConfig.addProperty("thinkingLevel", "MINIMAL");
 
@@ -95,7 +135,6 @@ public class FaceRecognitionService {
             body.add("contents", contents);
             body.add("generationConfig", generationConfig);
 
-            // [SỬA 3] Key đi theo header, không để trong URL (tránh lộ key vào log)
             String url = "https://generativelanguage.googleapis.com/v1beta/models/"
                     + model + ":generateContent";
 
@@ -104,20 +143,31 @@ public class FaceRecognitionService {
             headers.set("x-goog-api-key", apiKey.trim());
 
             HttpEntity<String> entity = new HttpEntity<>(body.toString(), headers);
-
-            long startTime = System.currentTimeMillis();
-            ResponseEntity<String> response =
-                    restTemplate.exchange(url, HttpMethod.POST, entity, String.class);
-            System.out.println("Gemini mất " + (System.currentTimeMillis() - startTime) + " ms");
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, entity, String.class);
 
             String aiReply = extractTextFromGeminiResponse(response.getBody());
-            // Bỏ hết khoảng trắng để "MATCH:YES" và "MATCH: YES" đều nhận được
-            String normalized = aiReply == null ? "" : aiReply.toUpperCase().replaceAll("\\s+", "");
-            return normalized.contains("MATCH:YES");
+            return parseVerifyResult(aiReply);
         } catch (Exception e) {
             System.err.println("Lỗi xác thực khuôn mặt qua Gemini AI: " + e.getMessage());
-            return false;
+            return new FaceVerifyResult(false, "Lỗi kết nối AI xác thực khuôn mặt: " + e.getMessage());
         }
+    }
+
+    private FaceVerifyResult parseVerifyResult(String aiReply) {
+        if (aiReply == null || aiReply.isBlank()) {
+            return new FaceVerifyResult(false, "AI không phản hồi kết quả xác thực.");
+        }
+        String upper = aiReply.toUpperCase().replaceAll("\\s+", "");
+        boolean isValid = upper.contains("VALID:YES");
+
+        String reason = isValid ? "Xác thực thành công" : "Khuôn mặt không hợp lệ hoặc không khớp";
+        for (String line : aiReply.split("\n")) {
+            if (line.trim().toUpperCase().startsWith("REASON:")) {
+                reason = line.substring(line.indexOf(':') + 1).trim();
+                break;
+            }
+        }
+        return new FaceVerifyResult(isValid, reason);
     }
 
     private JsonObject buildInlineImagePart(String base64Data, String mimeType) {
@@ -139,10 +189,6 @@ public class FaceRecognitionService {
         return trimmed;
     }
 
-    /**
-     * Thu nhỏ ảnh về tối đa MAX_IMAGE_SIDE px ở cạnh dài, xuất lại JPEG base64.
-     * Nếu có lỗi thì trả về ảnh gốc để không làm hỏng chức năng.
-     */
     private String resizeToBase64(String base64) {
         try {
             byte[] bytes = Base64.getDecoder().decode(base64);
@@ -157,8 +203,7 @@ public class FaceRecognitionService {
 
             BufferedImage out = new BufferedImage(newW, newH, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = out.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.drawImage(src, 0, 0, newW, newH, null);
             g.dispose();
 
@@ -182,7 +227,6 @@ public class FaceRecognitionService {
         JsonArray parts = content.getAsJsonArray("parts");
         if (parts == null || parts.isEmpty()) return "";
 
-        // Ghép tất cả phần text (phòng khi model trả nhiều phần)
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.size(); i++) {
             JsonObject p = parts.get(i).getAsJsonObject();

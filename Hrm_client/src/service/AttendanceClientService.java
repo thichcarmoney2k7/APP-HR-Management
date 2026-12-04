@@ -60,4 +60,11 @@ public class AttendanceClientService {
         }
         return ApiClient.getList(endpoint, new TypeToken<List<AttendanceResponse>>() {}.getType());
     }
+    public AttendanceResponse checkOut(Long employeeId, String faceData) throws Exception {
+        FaceCheckinRequest request = new FaceCheckinRequest();
+        request.setEmployeeId(employeeId);
+        request.setFaceData(faceData);
+        return ApiClient.post("/attendance/checkout", request, AttendanceResponse.class);
+    }
 }
+

@@ -87,7 +87,12 @@ public class EmployeeService {
      * 2. Lấy danh sách toàn bộ nhân viên
      */
     public List<Employee> getAllEmployees() {
-        return employeeRepository.findAll();
+        List<Employee> employees = employeeRepository.findAll();
+        for (Employee emp : employees) {
+            boolean hasRealFace = emp.getFaceId() != null && !emp.getFaceId().isBlank();
+            emp.setFaceLocked(hasRealFace);
+        }
+        return employees;
     }
 
     /**

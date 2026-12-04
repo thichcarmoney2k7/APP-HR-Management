@@ -58,13 +58,13 @@
                 </VBox>
 
                 <HBox spacing="8.0">
-                    <Button fx:id="btnRegisterFace" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                    <Button fx:id="btnRegisterFace" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                             onAction="#handleRegisterFace" text="🪪 Đăng ký Face ID"
                             styleClass="att-btn-face"/>
-                    <Button fx:id="btnCheckIn" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                    <Button fx:id="btnCheckIn" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                             onAction="#handleCheckIn" text="✓ Check-in"
                             styleClass="att-btn-checkin"/>
-                    <Button fx:id="btnCheckOut" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                    <Button fx:id="btnCheckOut" disable="true" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                             onAction="#handleCheckOut" text="⎋ Check-out"
                             styleClass="att-btn-checkout"/>
                 </HBox>
@@ -82,6 +82,7 @@
 
                 <VBox spacing="9.0" styleClass="att-info-box">
                     <Label fx:id="lblSelectedEmployee" text="Nhân viên: --" styleClass="att-info-name"/>
+                    <Label fx:id="lblFaceStatus" text="Face ID: --" styleClass="att-info-line"/>
                     <Label fx:id="lblCheckInTime" text="Giờ vào: --" styleClass="att-info-line"/>
                     <Label fx:id="lblCheckOutTime" text="Giờ ra: --" styleClass="att-info-line"/>
                     <Label fx:id="lblTodayStatus" text="Trạng thái: --" styleClass="att-info-status"/>
@@ -96,9 +97,11 @@
         <VBox spacing="12.0" styleClass="att-card-emerald">
             <Region prefHeight="5.0" maxWidth="Infinity" styleClass="att-bar-emerald"/>
             <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <Label text="📋 Bảng chấm công theo ngày" styleClass="att-card-title" HBox.hgrow="ALWAYS"/>
+                <Label text="📋 Bảng chấm công &amp; Lịch sử" styleClass="att-card-title" HBox.hgrow="ALWAYS"/>
                 <DatePicker fx:id="dpDateFilter" styleClass="att-datepicker"/>
                 <Button onAction="#loadAttendanceByDate" text="Xem theo ngày" styleClass="att-btn-filter"/>
+                <Button onAction="#loadAllAttendanceHistory" text="📜 Tất cả lịch sử NV"
+                        style="-fx-background-color: #0284c7; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 8 14; -fx-cursor: hand;"/>
             </HBox>
 
             <TableView fx:id="tblAttendance" prefHeight="235.0" maxWidth="Infinity" styleClass="att-table">
