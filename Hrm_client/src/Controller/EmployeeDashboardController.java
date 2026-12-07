@@ -112,7 +112,7 @@ public class EmployeeDashboardController {
     public void handleLogout(ActionEvent event) {
         WebcamUtils.stopCamera();
         SessionManager.clear();
-        switchScene(event, "/src/view/Login.fxml", "AI HRM System - Đăng nhập");
+        switchScene(event, "/src/view/Login/Login.fxml", "AI HRM System - Đăng nhập");
     }
 
     private void navigateTo(String targetView, String title, boolean recordHistory) {
