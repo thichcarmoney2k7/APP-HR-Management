@@ -1,13 +1,7 @@
 package service;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
@@ -24,19 +18,13 @@ public class FaceRecognitionService {
     @Value("${gemini.api.key:}")
     private String apiKey;
 
-    @Value("${gemini.model:gemini-3.1-flash-lite}")
-    private String model;
-
     private static final int MAX_IMAGE_SIDE = 512;
-    private final RestTemplate restTemplate = createRestTemplate();
+    private final GeminiGenerateContentClient geminiClient;
 
     public record FaceVerifyResult(boolean valid, String reason) {}
 
-    private static RestTemplate createRestTemplate() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);
-        factory.setReadTimeout(30000);
-        return new RestTemplate(factory);
+    public FaceRecognitionService(GeminiGenerateContentClient geminiClient) {
+        this.geminiClient = geminiClient;
     }
 
     /**
@@ -108,48 +96,15 @@ public class FaceRecognitionService {
             throw new IllegalStateException("Chưa cấu hình gemini.api.key cho FaceRecognitionService!");
         }
 
+        List<String> resizedImages = base64Images.stream()
+                .map(this::stripBase64Prefix)
+                .map(this::resizeToBase64)
+                .toList();
         try {
-            JsonArray parts = new JsonArray();
-            JsonObject textPart = new JsonObject();
-            textPart.addProperty("text", prompt);
-            parts.add(textPart);
-
-            for (String img : base64Images) {
-                String cleanImg = resizeToBase64(stripBase64Prefix(img));
-                parts.add(buildInlineImagePart(cleanImg, "image/jpeg"));
-            }
-
-            JsonObject content = new JsonObject();
-            content.add("parts", parts);
-
-            JsonArray contents = new JsonArray();
-            contents.add(content);
-
-            JsonObject thinkingConfig = new JsonObject();
-            thinkingConfig.addProperty("thinkingLevel", "MINIMAL");
-
-            JsonObject generationConfig = new JsonObject();
-            generationConfig.add("thinkingConfig", thinkingConfig);
-
-            JsonObject body = new JsonObject();
-            body.add("contents", contents);
-            body.add("generationConfig", generationConfig);
-
-            String url = "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + model + ":generateContent";
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("x-goog-api-key", apiKey.trim());
-
-            HttpEntity<String> entity = new HttpEntity<>(body.toString(), headers);
-            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, entity, String.class);
-
-            String aiReply = extractTextFromGeminiResponse(response.getBody());
-            return parseVerifyResult(aiReply);
-        } catch (Exception e) {
-            System.err.println("Lỗi xác thực khuôn mặt qua Gemini AI: " + e.getMessage());
-            return new FaceVerifyResult(false, "Lỗi kết nối AI xác thực khuôn mặt: " + e.getMessage());
+            return parseVerifyResult(geminiClient.generateText(prompt, resizedImages));
+        } catch (IllegalStateException error) {
+            System.err.println("Gemini model chain failed for face verification: " + error.getMessage());
+            return new FaceVerifyResult(false, "Lỗi kết nối AI xác thực khuôn mặt: " + error.getMessage());
         }
     }
 
@@ -168,16 +123,6 @@ public class FaceRecognitionService {
             }
         }
         return new FaceVerifyResult(isValid, reason);
-    }
-
-    private JsonObject buildInlineImagePart(String base64Data, String mimeType) {
-        JsonObject inlineData = new JsonObject();
-        inlineData.addProperty("mime_type", mimeType);
-        inlineData.addProperty("data", base64Data);
-
-        JsonObject part = new JsonObject();
-        part.add("inline_data", inlineData);
-        return part;
     }
 
     private String stripBase64Prefix(String base64) {
@@ -215,23 +160,4 @@ public class FaceRecognitionService {
         }
     }
 
-    private String extractTextFromGeminiResponse(String rawJson) {
-        if (rawJson == null || rawJson.isBlank()) return "";
-        JsonObject root = JsonParser.parseString(rawJson).getAsJsonObject();
-        JsonArray candidates = root.getAsJsonArray("candidates");
-        if (candidates == null || candidates.isEmpty()) return "";
-
-        JsonObject content = candidates.get(0).getAsJsonObject().getAsJsonObject("content");
-        if (content == null) return "";
-
-        JsonArray parts = content.getAsJsonArray("parts");
-        if (parts == null || parts.isEmpty()) return "";
-
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < parts.size(); i++) {
-            JsonObject p = parts.get(i).getAsJsonObject();
-            if (p.has("text")) sb.append(p.get("text").getAsString());
-        }
-        return sb.toString();
-    }
 }
